@@ -1,0 +1,579 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #05060d;
+  --panel: #0b0e1a;
+  --line: rgba(255, 255, 255, 0.1);
+  --text: #eef1ff;
+  --muted: #8b93b5;
+  --hot: #ff2e6b;
+  --card-min: 250px;
+  --font-display: "Bungee", "Arial Black", Impact, system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 700px at 15% -10%, #1b1240 0%, transparent 55%),
+    radial-gradient(900px 600px at 90% 0%, #082b3a 0%, transparent 50%),
+    radial-gradient(800px 800px at 50% 120%, #2a0a2a 0%, transparent 60%),
+    var(--ink);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Perspective floor grid */
+body::before {
+  content: "";
+  position: fixed;
+  inset: auto 0 -20vh 0;
+  height: 60vh;
+  background-image:
+    linear-gradient(rgba(120, 140, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 140, 255, 0.16) 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: perspective(320px) rotateX(62deg);
+  transform-origin: bottom center;
+  mask-image: linear-gradient(to top, #000 5%, transparent 80%);
+  -webkit-mask-image: linear-gradient(to top, #000 5%, transparent 80%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Ambient aurora */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -25%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(34% 34% at 16% 20%, rgba(255, 46, 107, 0.2), transparent 70%),
+    radial-gradient(30% 30% at 84% 10%, rgba(0, 229, 255, 0.14), transparent 70%),
+    radial-gradient(38% 38% at 64% 96%, rgba(157, 107, 255, 0.18), transparent 70%);
+  filter: blur(26px);
+  animation: aurora 30s ease-in-out infinite alternate;
+}
+
+@keyframes aurora {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) scale(1.09);
+  }
+}
+
+.lobby-scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.14) 0 1px,
+    transparent 1px 3px
+  );
+  opacity: 0.3;
+  mix-blend-mode: multiply;
+}
+
+/* ---------- Logo ---------- */
+.lobby-logo {
+  font-family: var(--font-display);
+  font-size: clamp(42px, 7.5vw, 84px);
+  line-height: 0.88;
+  letter-spacing: 0.01em;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(
+    96deg,
+    #ffffff 0%,
+    #ffd9e6 30%,
+    var(--hot) 52%,
+    #ffffff 72%,
+    #8be9ff 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 24px color-mix(in srgb, var(--hot) 45%, transparent));
+  animation: logoflow 9s linear infinite;
+}
+
+.lobby-logo span {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(96deg, var(--hot), #ff9d3d, #ffd34d);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+body.has-accent .lobby-logo span {
+  background: linear-gradient(
+    96deg,
+    var(--hot),
+    color-mix(in srgb, var(--hot) 55%, #ffd34d)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+body.long-name .lobby-logo {
+  font-size: clamp(28px, 4.8vw, 60px);
+  letter-spacing: 0.08em;
+}
+
+@keyframes logoflow {
+  to {
+    background-position: 220% 0;
+  }
+}
+
+/* ---------- Marquee Ticker ---------- */
+.lobby-ticker {
+  position: relative;
+  margin-top: 22px;
+  padding: 11px 0;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 46, 107, 0.06),
+    rgba(0, 229, 255, 0.05),
+    rgba(255, 46, 107, 0.06)
+  );
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+.lobby-ticker-run {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  width: max-content;
+  animation: tickerslide 52s linear infinite;
+}
+
+.lobby-ticker:hover .lobby-ticker-run {
+  animation-play-state: paused;
+}
+
+.lobby-ticker b {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--text);
+  opacity: 0.88;
+  white-space: nowrap;
+}
+
+.lobby-ticker i {
+  font-style: normal;
+  color: var(--hot);
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+@keyframes tickerslide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- Grid & Cabinet Cards ---------- */
+.lobby-grid {
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-min, 250px), 1fr));
+}
+
+@media (min-width: 980px) {
+  .lobby-grid .cabinet-card:nth-child(9n + 1) {
+    grid-column: span 2;
+  }
+  .lobby-grid .cabinet-card:nth-child(9n + 1) .cabinet-poster {
+    aspect-ratio: 21 / 9;
+  }
+  .lobby-grid .cabinet-card:nth-child(9n + 1) .cabinet-name {
+    font-size: 26px;
+  }
+}
+
+@media (max-width: 560px) {
+  .lobby-grid {
+    gap: 14px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .cabinet-poster {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+@media (max-width: 400px) {
+  .lobby-grid {
+    grid-template-columns: 1fr;
+  }
+  .cabinet-poster {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+.cabinet-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      color-mix(in srgb, var(--c) 16%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(180deg, #0c0f1e, #070911);
+  box-shadow: 0 22px 44px -34px #000;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.22s, border-color 0.22s;
+  outline: none;
+  cursor: pointer;
+}
+
+.cabinet-card::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--c), transparent);
+  opacity: 0;
+  transition: 0.24s;
+  pointer-events: none;
+}
+
+.cabinet-card:hover,
+.cabinet-card:focus-visible {
+  transform: translateY(-6px);
+  border-color: color-mix(in srgb, var(--c) 65%, transparent);
+  box-shadow:
+    0 28px 60px -30px color-mix(in srgb, var(--c) 60%, #000),
+    0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent) inset;
+}
+
+.cabinet-card:focus-visible {
+  outline: 3px solid #7ef0ff;
+  outline-offset: 3px;
+}
+
+.cabinet-card:hover::after {
+  opacity: 1;
+  box-shadow: 0 0 20px color-mix(in srgb, var(--c) 70%, transparent);
+}
+
+.cabinet-poster {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      120% 100% at 78% 12%,
+      color-mix(in srgb, var(--c) 50%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      90% 90% at 12% 92%,
+      color-mix(in srgb, var(--c) 22%, transparent),
+      transparent 60%
+    ),
+    #080a12;
+  display: grid;
+  place-items: center;
+}
+
+.cabinet-poster::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(70% 70% at 50% 45%, #000, transparent);
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 45%, #000, transparent);
+}
+
+.cabinet-poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.035) 0 1px,
+    transparent 1px 3px
+  );
+  opacity: 0.45;
+}
+
+.cabinet-poster svg {
+  position: relative;
+  width: 44%;
+  height: auto;
+  max-height: 74%;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.25s;
+}
+
+.cabinet-card:hover .cabinet-poster svg {
+  transform: scale(1.09) rotate(-1.6deg);
+  filter: drop-shadow(0 14px 30px color-mix(in srgb, var(--c) 55%, transparent));
+}
+
+.cabinet-num {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 3;
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.4px rgba(255, 255, 255, 0.24);
+  transition: 0.22s;
+  font-variant-numeric: tabular-nums;
+}
+
+.cabinet-card:hover .cabinet-num {
+  -webkit-text-stroke-color: color-mix(in srgb, var(--c) 85%, #fff);
+}
+
+.cabinet-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: #fff;
+  transition: color 0.2s;
+}
+
+.cabinet-card:hover .cabinet-name {
+  color: color-mix(in srgb, var(--c) 55%, #fff);
+}
+
+/* ---------- Backdrop Vibes ---------- */
+body.v-sunset {
+  background:
+    radial-gradient(1100px 720px at 10% -12%, #6b1b45 0%, transparent 62%),
+    radial-gradient(900px 620px at 94% -6%, #7a3208 0%, transparent 58%),
+    radial-gradient(900px 800px at 50% 118%, #451024 0%, transparent 62%),
+    #0d0509;
+}
+body.v-sunset::before {
+  background-image:
+    linear-gradient(rgba(255, 150, 90, 0.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 150, 90, 0.18) 1px, transparent 1px);
+}
+body.v-sunset::after {
+  filter: blur(26px) hue-rotate(-38deg) saturate(1.15);
+}
+
+body.v-ocean {
+  background:
+    radial-gradient(1000px 760px at 12% -14%, #0b7d9a 0%, transparent 60%),
+    radial-gradient(880px 640px at 94% -8%, #0a4f92 0%, transparent 56%),
+    radial-gradient(900px 800px at 50% 116%, #076b70 0%, transparent 60%),
+    #031018;
+}
+body.v-ocean::before {
+  background-image:
+    linear-gradient(rgba(90, 210, 255, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(90, 210, 255, 0.2) 1px, transparent 1px);
+}
+body.v-ocean::after {
+  filter: blur(26px) hue-rotate(150deg) saturate(1.35);
+  opacity: 0.8;
+}
+
+body.v-mono {
+  background:
+    radial-gradient(1100px 720px at 12% -12%, #34383f 0%, transparent 62%),
+    radial-gradient(900px 620px at 92% -6%, #2a2d34 0%, transparent 58%),
+    radial-gradient(900px 800px at 50% 118%, #1b1d22 0%, transparent 62%),
+    #0a0b0e;
+}
+body.v-mono::before {
+  background-image:
+    linear-gradient(rgba(210, 214, 226, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(210, 214, 226, 0.16) 1px, transparent 1px);
+}
+body.v-mono::after {
+  filter: blur(30px) grayscale(1);
+  opacity: 0.5;
+}
+
+/* ---------- Light Mode ("Bright") ---------- */
+body.light {
+  color-scheme: light;
+  --ink: #f4f6fc;
+  --panel: #ffffff;
+  --line: rgba(12, 16, 34, 0.12);
+  --text: #12162a;
+  --muted: #5d6684;
+  --hot: #d81b52;
+  background:
+    radial-gradient(1200px 700px at 15% -10%, #e6e8ff 0%, transparent 55%),
+    radial-gradient(900px 600px at 90% 0%, #d9f1ff 0%, transparent 50%),
+    radial-gradient(800px 800px at 50% 120%, #ffe4f0 0%, transparent 60%),
+    #f6f7fc;
+}
+
+body.light::before {
+  background-image:
+    linear-gradient(rgba(70, 92, 165, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(70, 92, 165, 0.16) 1px, transparent 1px);
+  opacity: 0.55;
+}
+
+body.light::after {
+  opacity: 0.45;
+}
+
+body.light .lobby-scanlines {
+  opacity: 0.08;
+}
+
+body.light.v-sunset {
+  background:
+    radial-gradient(1200px 700px at 12% -10%, #ffe1f1 0%, transparent 55%),
+    radial-gradient(900px 600px at 92% 0%, #ffe6c9 0%, transparent 50%),
+    radial-gradient(800px 800px at 50% 120%, #ffe0e6 0%, transparent 60%),
+    #fdf7f4;
+}
+
+body.light.v-ocean {
+  background:
+    radial-gradient(1200px 700px at 15% -10%, #d9f4ff 0%, transparent 55%),
+    radial-gradient(900px 600px at 90% 0%, #dceaff 0%, transparent 50%),
+    radial-gradient(800px 800px at 50% 120%, #d8fbf6 0%, transparent 60%),
+    #f4fafc;
+}
+
+body.light.v-mono {
+  background:
+    radial-gradient(1200px 700px at 15% -10%, #eceef3 0%, transparent 55%),
+    radial-gradient(900px 600px at 90% 0%, #e6e8ee 0%, transparent 50%),
+    radial-gradient(800px 800px at 50% 120%, #f0f1f5 0%, transparent 60%),
+    #f7f8fa;
+}
+
+body.light .lobby-logo {
+  background: linear-gradient(
+    96deg,
+    #10142a 0%,
+    #7d2a49 30%,
+    #d81b52 52%,
+    #10142a 72%,
+    #166b8a 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 6px 20px rgba(216, 27, 82, 0.16));
+}
+
+body.light .lobby-logo span {
+  background: linear-gradient(96deg, #d81b52, #e2650a, #a57700);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+body.light .cabinet-card {
+  background: linear-gradient(180deg, #ffffff, #eef1f9);
+  border-color: rgba(12, 16, 34, 0.1);
+  box-shadow: 0 18px 40px -30px rgba(20, 28, 60, 0.45);
+}
+
+body.light .cabinet-card:hover,
+body.light .cabinet-card:focus-visible {
+  box-shadow:
+    0 26px 60px -34px color-mix(in srgb, var(--c) 55%, #0a1024),
+    0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent);
+}
+
+body.light .cabinet-poster {
+  background:
+    radial-gradient(
+      120% 100% at 78% 12%,
+      color-mix(in srgb, var(--c) 26%, #fff),
+      transparent 62%
+    ),
+    radial-gradient(
+      90% 90% at 12% 92%,
+      color-mix(in srgb, var(--c) 14%, #fff),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #ffffff, #eef1f9);
+}
+
+body.light .cabinet-poster::after {
+  opacity: 0.2;
+}
+
+body.light .cabinet-poster svg {
+  filter: drop-shadow(0 10px 18px rgba(20, 28, 60, 0.18));
+}
+
+body.light .cabinet-num {
+  -webkit-text-stroke: 1.4px rgba(12, 16, 34, 0.28);
+}
+
+body.light .cabinet-name {
+  color: #0c1022;
+}
+
+body.light .cabinet-card:hover .cabinet-name {
+  color: color-mix(in srgb, var(--c) 62%, #0c1022);
+}
+
+/* ---------- Calm / Reduced Motion ---------- */
+body.calm *,
+body.calm *::before,
+body.calm *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+body.calm .lobby-ticker-run {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>BANANA CLICKER</title>
+<style>
+  :root {
+    --bg: #07120d;
+    --panel: rgba(11, 27, 20, 0.9);
+    --line: rgba(255, 225, 77, 0.25);
+    --gold: #ffe14d;
+    --gold-deep: #eab308;
+    --mint: #5ee08a;
+    --cyan: #5cecff;
+    --pink: #ff6ec7;
+    --text: #f3faf5;
+    --muted: #8db39d;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 28% 22%, #133926 0%, #091b13 55%, var(--bg) 100%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  }
+  .shell {
+    height: 100vh;
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 12px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 8px 14px;
+    flex-shrink: 0;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 16px;
+    letter-spacing: 0.14em;
+    font-weight: 900;
+    color: var(--gold);
+  }
+  .brand small {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--mint);
+    font-weight: 700;
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 4px 11px;
+    min-width: 84px;
+    text-align: center;
+  }
+  .stat-k {
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .stat-v {
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-v.gold { color: var(--gold); }
+  .stat-v.mint { color: var(--mint); }
+  .stat-v.cyan { color: var(--cyan); }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); border-color: var(--gold); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.ascend {
+    background: linear-gradient(135deg, #ffe14d, #f59e0b);
+    color: #09130c;
+    border: none;
+    font-weight: 900;
+  }
+
+  .main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(290px, 1fr) minmax(320px, 440px);
+    gap: 14px;
+  }
+
+  /* Left Clicker Stage */
+  .stage {
+    position: relative;
+    background: radial-gradient(circle at 50% 45%, #17462f 0%, #0a2015 72%, #06130d 100%);
+    border: 1.5px solid var(--line);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.45), 0 18px 36px rgba(0, 0, 0, 0.4);
+  }
+  .stage-swarm {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+  .swarm-ban {
+    position: absolute;
+    font-size: 20px;
+    opacity: 0.22;
+    user-select: none;
+    animation: swarmFloat 4.8s ease-in-out infinite alternate;
+  }
+  @keyframes swarmFloat {
+    from { transform: translateY(-6px) rotate(-14deg); }
+    to { transform: translateY(8px) rotate(14deg); }
+  }
+  .stage.frenzy {
+    border-color: var(--gold);
+    box-shadow: inset 0 0 70px rgba(255, 225, 77, 0.22), 0 0 36px rgba(255, 225, 77, 0.28);
+  }
+
+  .counter-hero {
+    text-align: center;
+    z-index: 2;
+  }
+  .banana-total {
+    font-size: clamp(30px, 4.4vw, 48px);
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 4px 18px rgba(255, 225, 77, 0.35);
+  }
+  .banana-sub {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mint);
+  }
+
+  .banana-btn-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    display: grid;
+    place-items: center;
+  }
+  .halo {
+    position: absolute;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 225, 77, 0.22) 0%, rgba(255, 225, 77, 0) 70%);
+    pointer-events: none;
+    animation: pulseHalo 2.6s ease-in-out infinite;
+  }
+  @keyframes pulseHalo {
+    0%, 100% { transform: scale(0.95); opacity: 0.7; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+  .banana-btn {
+    position: relative;
+    width: 256px;
+    height: 256px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: transform 0.08s cubic-bezier(0.2, 1.6, 0.4, 1);
+    z-index: 3;
+    outline: none;
+  }
+  .banana-btn:hover { transform: scale(1.045); }
+  .banana-btn.squish { transform: scale(0.9) rotate(-4deg); }
+  .banana-btn svg {
+    width: 234px;
+    height: 234px;
+    filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.58));
+    transition: filter 0.28s ease, transform 0.32s cubic-bezier(0.22, 1.3, 0.36, 1);
+  }
+  .banana-btn.evo-0 svg { transform: scale(0.9); }
+  .banana-btn.evo-1 svg { transform: scale(0.96); }
+  .banana-btn.evo-2 svg { transform: scale(1); }
+  .banana-btn.evo-3 svg { transform: scale(1.03); }
+  .banana-btn.evo-4 svg { transform: scale(1.05); }
+  .banana-btn.evo-5 svg { transform: scale(1.07); }
+  .banana-btn.evo-6 svg,
+  .banana-btn.evo-7 svg,
+  .banana-btn.evo-8 svg,
+  .banana-btn.evo-9 svg,
+  .banana-btn.evo-10 svg,
+  .banana-btn.evo-11 svg,
+  .banana-btn.evo-12 svg,
+  .banana-btn.evo-13 svg { transform: scale(1.1); }
+
+  .evo-layer {
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+  .banana-btn.evo-0 #evoUnripeLayer { opacity: 0.72; }
+  .banana-btn:not(.evo-0) #evoSparkles { opacity: 1; }
+  .banana-btn:not(.evo-0):not(.evo-1) #evoBackBan2 { opacity: 1; }
+  .banana-btn:not(.evo-0):not(.evo-1):not(.evo-2) #evoBackBan3 { opacity: 1; }
+  .banana-btn.evo-6 #evoBackBan4,
+  .banana-btn.evo-7 #evoBackBan4,
+  .banana-btn.evo-8 #evoBackBan4,
+  .banana-btn.evo-9 #evoBackBan4,
+  .banana-btn.evo-10 #evoBackBan4,
+  .banana-btn.evo-11 #evoBackBan4,
+  .banana-btn.evo-12 #evoBackBan4,
+  .banana-btn.evo-13 #evoBackBan4,
+  .banana-btn.evo-6 #evoBackBan5,
+  .banana-btn.evo-7 #evoBackBan5,
+  .banana-btn.evo-8 #evoBackBan5,
+  .banana-btn.evo-9 #evoBackBan5,
+  .banana-btn.evo-10 #evoBackBan5,
+  .banana-btn.evo-11 #evoBackBan5,
+  .banana-btn.evo-12 #evoBackBan5,
+  .banana-btn.evo-13 #evoBackBan5 { opacity: 0.94; }
+
+  .banana-btn.evo-3 #evoRays { opacity: 0.35; }
+  .banana-btn.evo-4 #evoRays { opacity: 0.55; }
+  .banana-btn.evo-5 #evoRays { opacity: 0.72; }
+  .banana-btn.evo-6 #evoRays,
+  .banana-btn.evo-7 #evoRays,
+  .banana-btn.evo-8 #evoRays,
+  .banana-btn.evo-9 #evoRays,
+  .banana-btn.evo-10 #evoRays,
+  .banana-btn.evo-11 #evoRays,
+  .banana-btn.evo-12 #evoRays,
+  .banana-btn.evo-13 #evoRays { opacity: 1; }
+
+  .banana-btn.evo-4 #evoCrown,
+  .banana-btn.evo-5 #evoCrown,
+  .banana-btn.evo-6 #evoCrown,
+  .banana-btn.evo-7 #evoCrown,
+  .banana-btn.evo-8 #evoCrown,
+  .banana-btn.evo-9 #evoCrown,
+  .banana-btn.evo-10 #evoCrown,
+  .banana-btn.evo-11 #evoCrown,
+  .banana-btn.evo-12 #evoCrown,
+  .banana-btn.evo-13 #evoCrown { opacity: 1; }
+
+  .banana-btn.evo-5 #evoOrbit { opacity: 0.8; }
+  .banana-btn.evo-6 #evoOrbit,
+  .banana-btn.evo-7 #evoOrbit,
+  .banana-btn.evo-8 #evoOrbit,
+  .banana-btn.evo-9 #evoOrbit,
+  .banana-btn.evo-10 #evoOrbit,
+  .banana-btn.evo-11 #evoOrbit,
+  .banana-btn.evo-12 #evoOrbit,
+  .banana-btn.evo-13 #evoOrbit { opacity: 1; }
+
+  .banana-btn.evo-7 #evoSwarm,
+  .banana-btn.evo-8 #evoSwarm,
+  .banana-btn.evo-9 #evoSwarm,
+  .banana-btn.evo-10 #evoSwarm,
+  .banana-btn.evo-11 #evoSwarm,
+  .banana-btn.evo-12 #evoSwarm,
+  .banana-btn.evo-13 #evoSwarm { opacity: 1; }
+
+  @keyframes spinSlow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.45; transform: scale(0.92); }
+    50% { opacity: 1; transform: scale(1.08); }
+  }
+  #evoRays {
+    transform-origin: 110px 104px;
+    animation: spinSlow 24s linear infinite;
+  }
+  #evoOrbit {
+    transform-origin: 110px 104px;
+    animation: spinSlow 11s linear infinite reverse;
+  }
+  #evoSwarm {
+    transform-origin: 110px 104px;
+    animation: spinSlow 15s linear infinite;
+  }
+  #evoSparkles {
+    transform-origin: 110px 104px;
+    animation: twinkle 2.1s ease-in-out infinite;
+  }
+
+  .halo.evo-0 { background: radial-gradient(circle, rgba(163, 230, 53, 0.22) 0%, rgba(163, 230, 53, 0) 70%); }
+  .halo.evo-1 { background: radial-gradient(circle, rgba(255, 225, 77, 0.24) 0%, rgba(255, 225, 77, 0) 70%); }
+  .halo.evo-2 { background: radial-gradient(circle, rgba(255, 225, 77, 0.32) 0%, rgba(255, 225, 77, 0) 72%); width: 256px; height: 256px; }
+  .halo.evo-3 { background: radial-gradient(circle, rgba(250, 204, 21, 0.38) 0%, rgba(250, 204, 21, 0) 72%); width: 270px; height: 270px; }
+  .halo.evo-4 { background: radial-gradient(circle, rgba(251, 191, 36, 0.45) 0%, rgba(245, 158, 11, 0) 74%); width: 286px; height: 286px; }
+  .halo.evo-5 { background: radial-gradient(circle, rgba(103, 232, 249, 0.42) 0%, rgba(255, 225, 77, 0.22) 45%, rgba(103, 232, 249, 0) 76%); width: 300px; height: 300px; }
+  .halo.evo-6, .halo.evo-7, .halo.evo-8 { background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, rgba(255, 225, 77, 0.38) 40%, rgba(255, 110, 169, 0.2) 62%, rgba(255, 225, 77, 0) 78%); width: 318px; height: 318px; }
+  .halo.evo-9, .halo.evo-10, .halo.evo-11, .halo.evo-12, .halo.evo-13 { background: radial-gradient(circle, rgba(255, 255, 255, 0.56) 0%, rgba(103, 232, 249, 0.34) 36%, rgba(255, 110, 169, 0.28) 58%, rgba(255, 225, 77, 0) 80%); width: 340px; height: 340px; }
+
+  .banana-btn.skin-gold svg { filter: saturate(1.35) brightness(1.1) drop-shadow(0 0 26px rgba(255, 225, 77, 0.72)); }
+  .banana-btn.skin-mint svg { filter: hue-rotate(82deg) saturate(1.2) brightness(1.04) drop-shadow(0 0 24px rgba(94, 224, 138, 0.65)); }
+  .banana-btn.skin-neon svg { filter: hue-rotate(235deg) saturate(1.45) brightness(1.08) drop-shadow(0 0 26px rgba(103, 232, 249, 0.72)); }
+  .banana-btn.skin-ruby svg { filter: hue-rotate(-36deg) saturate(1.5) brightness(1.02) drop-shadow(0 0 26px rgba(255, 110, 169, 0.72)); }
+  .banana-btn.skin-lime svg { filter: hue-rotate(50deg) saturate(1.6) brightness(1.08) drop-shadow(0 0 26px rgba(163, 230, 53, 0.75)); }
+  .banana-btn.skin-violet svg { filter: hue-rotate(265deg) saturate(1.55) brightness(1.06) drop-shadow(0 0 28px rgba(192, 132, 252, 0.78)); }
+  .banana-btn.skin-ice svg { filter: hue-rotate(155deg) saturate(0.85) brightness(1.22) drop-shadow(0 0 28px rgba(186, 230, 253, 0.8)); }
+  .banana-btn.skin-lava svg { filter: hue-rotate(-24deg) saturate(1.85) contrast(1.12) drop-shadow(0 0 28px rgba(251, 146, 60, 0.82)); }
+  .banana-btn.skin-obsidian svg { filter: grayscale(0.7) brightness(0.62) contrast(1.45) drop-shadow(0 0 26px rgba(148, 163, 184, 0.65)); }
+  .banana-btn.skin-prism svg { filter: hue-rotate(190deg) saturate(1.8) brightness(1.14) drop-shadow(0 0 32px rgba(244, 114, 182, 0.85)); }
+  .banana-btn.skin-antimatter svg { filter: invert(0.92) hue-rotate(180deg) saturate(1.4) drop-shadow(0 0 30px rgba(255, 255, 255, 0.85)); }
+
+  /* Fever Bar */
+  .fever-wrap {
+    width: 100%;
+    max-width: 380px;
+    z-index: 2;
+  }
+  .fever-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    color: var(--muted);
+  }
+  .fever-top .hot { color: var(--gold); }
+  .fever-track {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+  .fever-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--mint), var(--gold), var(--pink));
+    transition: width 0.09s linear;
+  }
+
+  /* Floating Click Numbers */
+  .float-num {
+    position: absolute;
+    font-size: 17px;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+    pointer-events: none;
+    z-index: 8;
+    animation: floatUp 0.75s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.95); }
+    100% { opacity: 0; transform: translate(-50%, -68px) scale(1.15); }
+  }
+
+  /* Golden Banana Bonus */
+  .golden-banana {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2px solid #fff7c2;
+    background: radial-gradient(circle at 35% 30%, #fffbeb, #facc15 65%, #ca8a04);
+    box-shadow: 0 0 24px rgba(250, 204, 21, 0.85);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    cursor: pointer;
+    z-index: 12;
+    animation: bob 1.1s ease-in-out infinite alternate;
+  }
+  .golden-banana svg {
+    width: 40px;
+    height: 40px;
+    filter: drop-shadow(0 2px 4px rgba(120, 53, 15, 0.45));
+  }
+  @keyframes bob {
+    from { transform: translateY(-4px) scale(1); }
+    to { transform: translateY(4px) scale(1.07); }
+  }
+
+  /* Right Shop Panel */
+  .shop-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.4);
+  }
+  .shop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+  }
+  .tab {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--gold);
+    color: #08130d;
+    border-color: var(--gold);
+  }
+  .qty-row {
+    display: flex;
+    gap: 4px;
+  }
+  .qty-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .qty-btn.active {
+    background: rgba(94, 224, 138, 0.2);
+    border-color: var(--mint);
+    color: var(--mint);
+  }
+
+  .shop-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 225, 77, 0.3) transparent;
+  }
+  .item-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 9px 11px;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    transition: border-color 0.12s, background 0.12s, transform 0.08s;
+  }
+  .item-card:hover:not(:disabled) {
+    border-color: var(--gold);
+    background: rgba(255, 225, 77, 0.08);
+    transform: translateY(-1px);
+  }
+  .item-card:disabled {
+    opacity: 0.46;
+    cursor: not-allowed;
+  }
+  .item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .item-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(255, 225, 77, 0.12);
+    border: 1px solid rgba(255, 225, 77, 0.28);
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+  .item-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .item-desc {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .item-right {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .item-cost {
+    font-size: 12.5px;
+    font-weight: 900;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+  .item-owned {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--mint);
+    margin-top: 2px;
+  }
+
+  .badge-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-radius: 12px;
+    padding: 9px 12px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .badge-card.earned {
+    background: rgba(94, 224, 138, 0.11);
+    border-color: rgba(94, 224, 138, 0.4);
+  }
+
+  .shop-section {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    padding: 4px 2px 2px;
+  }
+  .item-tag {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 6px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .item-tag.click {
+    background: rgba(255, 110, 169, 0.18);
+    color: var(--pink);
+    border: 1px solid rgba(255, 110, 169, 0.35);
+  }
+  .item-tag.auto {
+    background: rgba(94, 224, 138, 0.16);
+    color: var(--mint);
+    border: 1px solid rgba(94, 224, 138, 0.32);
+  }
+  .boost-card.owned {
+    background: rgba(94, 224, 138, 0.1);
+    border-color: rgba(94, 224, 138, 0.42);
+    opacity: 0.86;
+    cursor: default;
+  }
+  .boost-card.equipped {
+    background: rgba(255, 225, 77, 0.13);
+    border-color: var(--gold);
+    opacity: 1;
+  }
+
+  .confirm-bar {
+    background: rgba(255, 225, 77, 0.12);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 8px 12px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .confirm-bar.show { display: flex; }
+
+  @media (max-width: 820px) {
+    html, body { overflow-y: auto; }
+    .shell { height: auto; min-height: 100vh; }
+    .main { grid-template-columns: 1fr; }
+    .stage { min-height: 360px; }
+    .shop-list { max-height: 360px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="hud">
+    <div class="brand">
+      <h1>BANANA CLICKER</h1>
+      <small>Peel &middot; Upgrade &middot; Harvest</small>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-k">Per Click</div>
+        <div class="stat-v gold" id="cpcVal">1</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">Per Sec</div>
+        <div class="stat-v mint" id="cpsVal">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">Golden Peels</div>
+        <div class="stat-v cyan" id="peelsVal">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">Lifetime</div>
+        <div class="stat-v gold" id="lifeVal">0</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn ascend" id="ascendBtn" style="display:none">Ascend</button>
+      <button type="button" class="btn" id="muteBtn">Sound On</button>
+      <button type="button" class="btn" id="resetBtn">Reset</button>
+    </div>
+  </header>
+
+  <div class="confirm-bar" id="confirmBar">
+    <span id="confirmMsg"></span>
+    <div style="display:flex;gap:6px">
+      <button type="button" class="btn" id="confirmNo">Cancel</button>
+      <button type="button" class="btn ascend" id="confirmYes">Confirm</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <section class="stage" id="stage">
+      <div class="stage-swarm" id="stageSwarm" aria-hidden="true"></div>
+      <div class="counter-hero">
+        <div class="banana-total" id="bananasEl">0</div>
+        <div class="banana-sub" id="subEl">Bananas ready to peel</div>
+      </div>
+
+      <div class="banana-btn-wrap" id="btnWrap">
+        <div class="halo evo-0" id="haloEl"></div>
+        <button type="button" class="banana-btn evo-0" id="bananaBtn" aria-label="Click Banana">
+          <svg viewBox="-16 -18 252 252" aria-hidden="true">
+            <defs>
+              <!-- Main Cavendish crescent silhouette -->
+              <path id="banSilhouette" d="M36 168 C22 146, 22 110, 44 76 C68 40, 108 24, 146 24 C156 24, 163 23, 169 27 C171 33, 170 43, 168 54 C162 84, 148 118, 120 146 C94 172, 58 184, 36 168 Z"/>
+              <clipPath id="banClip">
+                <use href="#banSilhouette"/>
+              </clipPath>
+
+              <!-- Rich 3D peel base gradient -->
+              <linearGradient id="banBaseG" x1="15%" y1="15%" x2="88%" y2="88%">
+                <stop offset="0%" stop-color="#fff49c"/>
+                <stop offset="32%" stop-color="#fde047"/>
+                <stop offset="68%" stop-color="#f5bd14"/>
+                <stop offset="100%" stop-color="#cc8109"/>
+              </linearGradient>
+
+              <!-- Sunlit upper peel plane -->
+              <linearGradient id="banTopPlane" x1="22%" y1="10%" x2="72%" y2="75%">
+                <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.88"/>
+                <stop offset="45%" stop-color="#fef08a" stop-opacity="0.52"/>
+                <stop offset="100%" stop-color="#eab308" stop-opacity="0"/>
+              </linearGradient>
+
+              <!-- Deep warm shaded underbelly -->
+              <linearGradient id="banUnderShadow" x1="35%" y1="35%" x2="90%" y2="95%">
+                <stop offset="0%" stop-color="#b45309" stop-opacity="0"/>
+                <stop offset="55%" stop-color="#b45309" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#78350f" stop-opacity="0.62"/>
+              </linearGradient>
+
+              <!-- Subtle green-gold unripe stem collar & tip tint -->
+              <radialGradient id="stemGreenTint" cx="78%" cy="17%" r="28%">
+                <stop offset="0%" stop-color="#84cc16" stop-opacity="0.68"/>
+                <stop offset="52%" stop-color="#bef264" stop-opacity="0.32"/>
+                <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="tipTint" cx="17%" cy="77%" r="16%">
+                <stop offset="0%" stop-color="#854d0e" stop-opacity="0.55"/>
+                <stop offset="55%" stop-color="#a3b82c" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+              </radialGradient>
+
+              <!-- Stem wood & pith gradients -->
+              <linearGradient id="stemWoodG" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#6c6d2c"/>
+                <stop offset="52%" stop-color="#714418"/>
+                <stop offset="100%" stop-color="#432309"/>
+              </linearGradient>
+              <radialGradient id="stemPithG" cx="45%" cy="45%" r="55%">
+                <stop offset="0%" stop-color="#f3e5bc"/>
+                <stop offset="65%" stop-color="#d4b475"/>
+                <stop offset="100%" stop-color="#967038"/>
+              </radialGradient>
+
+              <!-- Organic peel micro-grain & pores -->
+              <filter id="peelGrain" x="-5%" y="-5%" width="110%" height="110%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.16 0.28" numOctaves="3" seed="11" result="noise"/>
+                <feColorMatrix type="matrix" in="noise" result="softNoise"
+                  values="0 0 0 0 0.45
+                          0 0 0 0 0.25
+                          0 0 0 0 0.04
+                          0 0 0 0.16 0"/>
+                <feComposite in="softNoise" in2="SourceGraphic" operator="in"/>
+              </filter>
+
+              <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="2.6"/>
+              </filter>
+
+              <linearGradient id="evoRayG" x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="crownGoldG" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fff7b2"/>
+                <stop offset="50%" stop-color="#facc15"/>
+                <stop offset="100%" stop-color="#b45309"/>
+              </linearGradient>
+              <linearGradient id="sideBanG" x1="15%" y1="15%" x2="88%" y2="88%">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="48%" stop-color="#eab308"/>
+                <stop offset="100%" stop-color="#a16207"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Radiant beams behind evolved banana (Stage 3+) -->
+            <g id="evoRays" class="evo-layer">
+              <polygon points="110,104 94,-10 126,-10" fill="url(#evoRayG)"/>
+              <polygon points="110,104 94,-10 126,-10" fill="url(#evoRayG)" transform="rotate(45 110 104)"/>
+              <polygon points="110,104 94,-10 126,-10" fill="url(#evoRayG)" transform="rotate(90 110 104)"/>
+              <polygon points="110,104 94,-10 126,-10" fill="url(#evoRayG)" transform="rotate(135 110 104)"/>
+              <polygon points="110,104 94,-10 126,-10" fill="url(#evoRayG)" transform="rotate(180 110 104)"/>
+              <polygon points="110,104 94,-10 126,-10" fill="url(#evoRayG)" transform="rotate(225 110 104)"/>
+              <polygon points="110,104 94,-10 126,-10" fill="url(#evoRayG)" transform="rotate(270 110 104)"/>
+              <polygon points="110,104 94,-10 126,-10" fill="url(#evoRayG)" transform="rotate(315 110 104)"/>
+            </g>
+
+            <!-- 5th & 4th outer companion bananas for a giant 5-banana hand (Stage 6+) -->
+            <g id="evoBackBan5" class="evo-layer" transform="translate(-26, -18) rotate(-25 158 38) scale(0.84)">
+              <use href="#banSilhouette" fill="url(#sideBanG)" stroke="#713f12" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M36 168 C31 169, 27 173, 25 177 C28 180, 34 179, 39 175 Z" fill="#451a03"/>
+            </g>
+            <g id="evoBackBan4" class="evo-layer" transform="translate(26, 22) rotate(26 158 38) scale(0.86)">
+              <use href="#banSilhouette" fill="url(#sideBanG)" stroke="#713f12" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M36 168 C31 169, 27 173, 25 177 C28 180, 34 179, 39 175 Z" fill="#451a03"/>
+            </g>
+
+            <!-- 3rd companion banana fanned behind left-upper (Stage 3+) -->
+            <g id="evoBackBan3" class="evo-layer" transform="translate(-14, -10) rotate(-13 158 38) scale(0.9)">
+              <use href="#banSilhouette" fill="url(#sideBanG)" stroke="#713f12" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M39 164 C44 134, 62 96, 94 64 C118 40, 144 33, 166 34"
+                fill="none" stroke="#fef9c3" stroke-width="3.6" stroke-linecap="round" opacity="0.45"/>
+              <path d="M36 168 C31 169, 27 173, 25 177 C28 180, 34 179, 39 175 Z" fill="#451a03"/>
+            </g>
+
+            <!-- 2nd companion banana tucked behind right-lower (Stage 2+) -->
+            <g id="evoBackBan2" class="evo-layer" transform="translate(15, 13) rotate(14 158 38) scale(0.92)">
+              <use href="#banSilhouette" fill="url(#sideBanG)" stroke="#713f12" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M39 164 C44 134, 62 96, 94 64 C118 40, 144 33, 166 34"
+                fill="none" stroke="#fef08a" stroke-width="3.4" stroke-linecap="round" opacity="0.4"/>
+              <path d="M36 168 C31 169, 27 173, 25 177 C28 180, 34 179, 39 175 Z" fill="#451a03"/>
+            </g>
+
+            <!-- Peel Body (Clipped) -->
+            <g clip-path="url(#banClip)">
+              <!-- Base body color -->
+              <use href="#banSilhouette" fill="url(#banBaseG)"/>
+
+              <!-- Stage 0 fresh sprout green tint overlay -->
+              <use id="evoUnripeLayer" class="evo-layer" href="#banSilhouette" fill="#84cc16"/>
+
+              <!-- Upper sunlit facet above main longitudinal ridge -->
+              <path d="M36 168 C22 146, 22 110, 44 76 C68 40, 108 24, 166 26 L160 44 C118 44, 82 68, 56 106 C42 128, 36 150, 36 168 Z"
+                fill="url(#banTopPlane)"/>
+
+              <!-- Lower curved shaded facet & belly shadow -->
+              <path d="M168 48 C164 82, 148 118, 120 146 C94 172, 58 184, 36 168 C58 164, 88 144, 114 114 C138 86, 154 62, 168 48 Z"
+                fill="url(#banUnderShadow)"/>
+
+              <!-- Greenish stem neck & tip shading -->
+              <rect x="0" y="0" width="220" height="220" fill="url(#stemGreenTint)"/>
+              <rect x="0" y="0" width="220" height="220" fill="url(#tipTint)"/>
+
+              <!-- Longitudinal peel fiber striations following crescent curvature -->
+              <g fill="none" stroke-linecap="round">
+                <path d="M40 156 C38 128, 52 92, 82 62 C106 39, 134 32, 162 32" stroke="#fffbeb" stroke-width="2" opacity="0.28"/>
+                <path d="M45 162 C52 132, 72 98, 102 68 C124 47, 146 38, 166 37" stroke="#92400e" stroke-width="1.4" opacity="0.16"/>
+                <path d="M52 167 C68 144, 94 116, 120 86 C140 62, 156 46, 168 41" stroke="#fff9c4" stroke-width="1.3" opacity="0.22"/>
+                <path d="M62 172 C84 156, 112 130, 136 98 C152 76, 161 58, 168 46" stroke="#78350f" stroke-width="1.3" opacity="0.18"/>
+              </g>
+
+              <!-- Primary 3D longitudinal peel ridge (bevel highlight + shadow crease) -->
+              <path d="M39 164 C44 134, 62 96, 94 64 C118 40, 144 33, 166 34"
+                fill="none" stroke="#fffef0" stroke-width="4.2" stroke-linecap="round" opacity="0.58"/>
+              <path d="M41 167 C47 137, 65 99, 97 67 C121 43, 146 36, 167 37"
+                fill="none" stroke="#a16207" stroke-width="2.2" stroke-linecap="round" opacity="0.34"/>
+
+              <!-- Secondary lower peel ridge -->
+              <path d="M50 171 C74 154, 106 124, 132 88 C149 65, 160 50, 168 42"
+                fill="none" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round" opacity="0.35"/>
+              <path d="M52 173 C76 156, 108 126, 134 90 C151 67, 161 52, 169 44"
+                fill="none" stroke="#7c2d12" stroke-width="1.6" stroke-linecap="round" opacity="0.24"/>
+
+              <!-- Subtle warm bounce-light rim along bottom belly -->
+              <path d="M48 175 C78 174, 110 154, 134 124 C150 104, 160 82, 166 60"
+                fill="none" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round" opacity="0.32" filter="url(#softGlow)"/>
+
+              <!-- Organic micro-grain overlay -->
+              <use href="#banSilhouette" fill="#a16207" filter="url(#peelGrain)"/>
+
+              <!-- Ripe sugar freckles / botanical speckles -->
+              <g fill="#78350f">
+                <circle cx="88" cy="112" r="2.2" opacity="0.34"/>
+                <circle cx="94" cy="107" r="1.3" opacity="0.42"/>
+                <circle cx="82" cy="118" r="1.5" opacity="0.28"/>
+                <circle cx="116" cy="86" r="2.6" opacity="0.3"/>
+                <circle cx="122" cy="91" r="1.4" opacity="0.45"/>
+                <circle cx="112" cy="94" r="1.1" opacity="0.35"/>
+                <circle cx="70" cy="134" r="2.0" opacity="0.32"/>
+                <circle cx="64" cy="140" r="1.2" opacity="0.4"/>
+                <circle cx="77" cy="143" r="1.6" opacity="0.25"/>
+                <circle cx="136" cy="64" r="1.8" opacity="0.3"/>
+                <circle cx="141" cy="71" r="1.1" opacity="0.38"/>
+                <circle cx="102" cy="132" r="2.3" opacity="0.28"/>
+                <circle cx="108" cy="126" r="1.2" opacity="0.36"/>
+                <circle cx="54" cy="102" r="1.5" opacity="0.24"/>
+                <circle cx="60" cy="96" r="1.0" opacity="0.3"/>
+                <circle cx="129" cy="104" r="1.7" opacity="0.28"/>
+                <circle cx="148" cy="48" r="1.3" opacity="0.26"/>
+                <ellipse cx="95" cy="122" rx="3.4" ry="1.8" transform="rotate(-38 95 122)" opacity="0.2"/>
+                <ellipse cx="122" cy="76" rx="3.0" ry="1.5" transform="rotate(-44 122 76)" opacity="0.18"/>
+              </g>
+
+              <!-- Waxy peel specular highlights -->
+              <path d="M52 84 C68 56, 98 38, 130 33"
+                fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" opacity="0.34" filter="url(#softGlow)"/>
+              <path d="M50 86 C65 60, 92 43, 118 36"
+                fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>
+              <path d="M126 35 C132 34, 138 33, 143 33"
+                fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.65"/>
+              <path d="M40 124 C42 114, 46 104, 51 96"
+                fill="none" stroke="#fffbeb" stroke-width="2.0" stroke-linecap="round" opacity="0.5"/>
+            </g>
+
+            <!-- Crisp outer peel contour -->
+            <use href="#banSilhouette" fill="none" stroke="#713f12" stroke-width="3" stroke-linejoin="round"/>
+
+            <!-- Woody fibrous stem stalk & cut pith -->
+            <g>
+              <path d="M159 25 C166 23, 174 17, 179 11 L191 19 C185 26, 176 34, 169 40 C166 36, 163 31, 159 25 Z"
+                fill="url(#stemWoodG)" stroke="#422006" stroke-width="2.4" stroke-linejoin="round"/>
+              <!-- Bark fibers on stem -->
+              <path d="M166 29 C172 25, 178 20, 182 15" stroke="#a16207" stroke-width="1.3" stroke-linecap="round" fill="none" opacity="0.6"/>
+              <path d="M168 34 C174 30, 180 25, 185 20" stroke="#291404" stroke-width="1.3" stroke-linecap="round" fill="none" opacity="0.55"/>
+              <!-- Angled tan cut stem face -->
+              <ellipse cx="185" cy="15" rx="7.2" ry="4.4" transform="rotate(36 185 15)"
+                fill="url(#stemPithG)" stroke="#422006" stroke-width="1.8"/>
+              <ellipse cx="185" cy="15" rx="3.4" ry="1.9" transform="rotate(36 185 15)"
+                fill="none" stroke="#9a723b" stroke-width="1" opacity="0.7"/>
+            </g>
+
+            <!-- Blossom tip nub -->
+            <g>
+              <path d="M36 168 C31 169, 27 173, 25 177 C28 180, 34 179, 39 175 C40 172, 39 169, 36 168 Z"
+                fill="#451a03" stroke="#290f02" stroke-width="1.8" stroke-linejoin="round"/>
+              <circle cx="29" cy="175" r="1.4" fill="#78350f"/>
+            </g>
+
+            <!-- Cosmic orbital ring (Stage 5+) -->
+            <g id="evoOrbit" class="evo-layer">
+              <ellipse cx="110" cy="104" rx="102" ry="44" transform="rotate(-24 110 104)"
+                fill="none" stroke="#67e8f9" stroke-width="2.2" stroke-dasharray="10 8" opacity="0.72"/>
+              <ellipse cx="110" cy="104" rx="92" ry="38" transform="rotate(32 110 104)"
+                fill="none" stroke="#ffe14d" stroke-width="1.8" stroke-dasharray="6 10" opacity="0.65"/>
+              <circle cx="24" cy="142" r="4.5" fill="#67e8f9"/>
+              <circle cx="196" cy="66" r="4.5" fill="#ffe14d"/>
+              <circle cx="182" cy="154" r="3.5" fill="#ff6ea9"/>
+            </g>
+
+            <!-- Twinkle star sparkles (Stage 1+) -->
+            <g id="evoSparkles" class="evo-layer" fill="#fffbeb">
+              <path d="M46 34 L49 42 L57 45 L49 48 L46 56 L43 48 L35 45 L43 42 Z" opacity="0.92"/>
+              <path d="M182 84 L184 90 L190 92 L184 94 L182 100 L180 94 L174 92 L180 90 Z" fill="#ffe14d" opacity="0.88"/>
+              <path d="M78 186 L80 191 L85 193 L80 195 L78 200 L76 195 L71 193 L76 191 Z" opacity="0.82"/>
+              <path d="M18 118 L20 123 L25 125 L20 127 L18 132 L16 127 L11 125 L16 123 Z" fill="#67e8f9" opacity="0.75"/>
+            </g>
+
+            <!-- Orbiting Mini-Banana Swarm Ring (Stage 7+) -->
+            <g id="evoSwarm" class="evo-layer">
+              <text x="104" y="4" font-size="16" text-anchor="middle">🍌</text>
+              <text x="196" y="40" font-size="15" text-anchor="middle" transform="rotate(35 196 40)">🍌</text>
+              <text x="218" y="114" font-size="16" text-anchor="middle" transform="rotate(75 218 114)">🍌</text>
+              <text x="184" y="188" font-size="15" text-anchor="middle" transform="rotate(125 184 188)">🍌</text>
+              <text x="108" y="216" font-size="16" text-anchor="middle" transform="rotate(175 108 216)">🍌</text>
+              <text x="28" y="186" font-size="15" text-anchor="middle" transform="rotate(225 28 186)">🍌</text>
+              <text x="2" y="112" font-size="16" text-anchor="middle" transform="rotate(270 2 112)">🍌</text>
+              <text x="26" y="34" font-size="15" text-anchor="middle" transform="rotate(315 26 34)">🍌</text>
+            </g>
+
+            <!-- Royal jeweled crown (Stage 4+) -->
+            <g id="evoCrown" class="evo-layer" transform="translate(138, -8) rotate(24)">
+              <path d="M2 24 L0 6 L11 14 L19 0 L27 14 L38 6 L36 24 Z"
+                fill="url(#crownGoldG)" stroke="#713f12" stroke-width="2" stroke-linejoin="round"/>
+              <rect x="2" y="21" width="34" height="5" rx="2" fill="#f59e0b" stroke="#713f12" stroke-width="1.6"/>
+              <circle cx="19" cy="14" r="2.6" fill="#ff5c8a" stroke="#713f12" stroke-width="0.9"/>
+              <circle cx="9" cy="17" r="2" fill="#67e8f9" stroke="#713f12" stroke-width="0.8"/>
+              <circle cx="29" cy="17" r="2" fill="#5ee08a" stroke="#713f12" stroke-width="0.8"/>
+            </g>
+          </svg>
+        </button>
+      </div>
+
+      <div class="fever-wrap">
+        <div class="fever-top">
+          <span id="feverLabel">Potassium Fever</span>
+          <span class="hot" id="multLabel">1&times; Boost</span>
+        </div>
+        <div class="fever-track">
+          <div class="fever-fill" id="feverFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="shop-panel">
+      <div class="shop-head">
+        <div class="tabs">
+          <button type="button" class="tab active" data-tab="upgrades">Shop</button>
+          <button type="button" class="tab" data-tab="boosts">Boosts</button>
+          <button type="button" class="tab" data-tab="badges">Badges</button>
+        </div>
+        <div class="qty-row" id="qtyRow">
+          <button type="button" class="qty-btn active" data-qty="1">1&times;</button>
+          <button type="button" class="qty-btn" data-qty="10">10&times;</button>
+          <button type="button" class="qty-btn" data-qty="max">Max</button>
+        </div>
+      </div>
+
+      <div class="shop-list" id="shopList"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const LS_SAVE = "banana_clicker_save_v1";
+  const LS_BEST = "banana_clicker_best_v1";
+
+  const ITEMS = [
+    { id: "gloves", name: "Peel Gloves", icon: "🧤", kind: "click", power: 1, baseCost: 15, scale: 1.15, desc: "+1 per click" },
+    { id: "monkey", name: "Helpful Monkey", icon: "🐒", kind: "cps", power: 2, baseCost: 25, scale: 1.15, desc: "+2 bananas / sec" },
+    { id: "spatula", name: "Golden Spatula", icon: "🥄", kind: "click", power: 6, baseCost: 120, scale: 1.17, desc: "+6 per click" },
+    { id: "tree", name: "Banana Tree", icon: "🌴", kind: "cps", power: 12, baseCost: 180, scale: 1.15, desc: "+12 / sec" },
+    { id: "stand", name: "Smoothie Stand", icon: "🥤", kind: "cps", power: 55, baseCost: 900, scale: 1.16, desc: "+55 / sec" },
+    { id: "peeler", name: "Laser Peeler", icon: "⚡", kind: "click", power: 35, baseCost: 1400, scale: 1.18, desc: "+35 per click" },
+    { id: "gorilla", name: "Gorilla Crew", icon: "🦍", kind: "cps", power: 160, baseCost: 2800, scale: 1.16, desc: "+160 / sec" },
+    { id: "orchard", name: "Sunny Orchard", icon: "🌞", kind: "cps", power: 260, baseCost: 5200, scale: 1.16, desc: "+260 / sec" },
+    { id: "hammer", name: "Mega Bunch Mallet", icon: "🔨", kind: "click", power: 180, baseCost: 18000, scale: 1.18, desc: "+180 per click" },
+    { id: "rocket", name: "Banana Rocket", icon: "🚀", kind: "cps", power: 1250, baseCost: 42000, scale: 1.17, desc: "+1,250 / sec" },
+    { id: "drone", name: "Harvest Drone", icon: "🛸", kind: "cps", power: 3400, baseCost: 115000, scale: 1.17, desc: "+3,400 / sec" },
+    { id: "gauntlet", name: "Potassium Gauntlet", icon: "🥊", kind: "click", power: 950, baseCost: 160000, scale: 1.18, desc: "+950 per click" },
+    { id: "reactor", name: "Potassium Core", icon: "⚛️", kind: "cps", power: 6500, baseCost: 240000, scale: 1.18, desc: "+6,500 / sec" },
+    { id: "factory", name: "Split Factory", icon: "🏭", kind: "cps", power: 28000, baseCost: 1100000, scale: 1.18, desc: "+28,000 / sec" },
+    { id: "beam", name: "Solar Ripener", icon: "☀️", kind: "click", power: 6500, baseCost: 4200000, scale: 1.19, desc: "+6,500 per click" },
+    { id: "temple", name: "Banana Temple", icon: "🏛️", kind: "cps", power: 145000, baseCost: 8500000, scale: 1.18, desc: "+145,000 / sec" },
+    { id: "portal", name: "Tropi-Verse Gate", icon: "🌀", kind: "cps", power: 820000, baseCost: 52000000, scale: 1.19, desc: "+820,000 / sec" },
+    { id: "crown", name: "Emperor Peel Crown", icon: "👑", kind: "click", power: 55000, baseCost: 120000000, scale: 1.2, desc: "+55,000 per click" },
+    { id: "bakery", name: "Banana Bread Bakery", icon: "🍞", kind: "cps", power: 3500000, baseCost: 320000000, scale: 1.18, desc: "+3.50M / sec" },
+    { id: "cannon", name: "Potassi-Cannon", icon: "💥", kind: "click", power: 380000, baseCost: 950000000, scale: 1.2, desc: "+380K per click" },
+    { id: "continent", name: "Banana Island", icon: "🏝️", kind: "cps", power: 18000000, baseCost: 2400000000, scale: 1.18, desc: "+18.00M / sec" },
+    { id: "satellite", name: "Orbital Peel Array", icon: "🛰️", kind: "cps", power: 95000000, baseCost: 14000000000, scale: 1.19, desc: "+95.00M / sec" },
+    { id: "gloves2", name: "Quantum Peel Mitts", icon: "🧤", kind: "click", power: 4200000, baseCost: 45000000000, scale: 1.2, desc: "+4.20M per click" },
+    { id: "moon", name: "Cavendish Moon", icon: "🌕", kind: "cps", power: 540000000, baseCost: 120000000000, scale: 1.19, desc: "+540.00M / sec" },
+    { id: "sun", name: "Yellow Dwarf Star", icon: "🌟", kind: "cps", power: 3200000000, baseCost: 950000000000, scale: 1.19, desc: "+3.20B / sec" },
+    { id: "scepter", name: "Royal Peel Scepter", icon: "🪄", kind: "click", power: 48000000, baseCost: 3500000000000, scale: 1.2, desc: "+48.00M per click" },
+    { id: "galaxy", name: "Spiral Bunch Nebula", icon: "🌌", kind: "cps", power: 22000000000, baseCost: 9800000000000, scale: 1.19, desc: "+22.00B / sec" },
+    { id: "blackhole", name: "Banana Singularity", icon: "🕳️", kind: "cps", power: 160000000000, baseCost: 85000000000000, scale: 1.19, desc: "+160.00B / sec" },
+    { id: "trident", name: "Storm-Peel Trident", icon: "🔱", kind: "click", power: 720000000, baseCost: 310000000000000, scale: 1.2, desc: "+720.00M per click" },
+    { id: "timeline", name: "Time-Loop Orchard", icon: "⏳", kind: "cps", power: 1200000000000, baseCost: 920000000000000, scale: 1.19, desc: "+1.20T / sec" },
+    { id: "dimension", name: "5D Peel Rift", icon: "🔮", kind: "cps", power: 9500000000000, baseCost: 8800000000000000, scale: 1.19, desc: "+9.50T / sec" },
+    { id: "meteor", name: "Meteor Swarm Glove", icon: "☄️", kind: "click", power: 14000000000, baseCost: 32000000000000000, scale: 1.2, desc: "+14.00B per click" },
+    { id: "council", name: "Council of Bananas", icon: "🧙", kind: "cps", power: 82000000000000, baseCost: 95000000000000000, scale: 1.2, desc: "+82.00T / sec" },
+    { id: "cloud", name: "Potassium Super-Bot", icon: "🤖", kind: "cps", power: 740000000000000, baseCost: 950000000000000000, scale: 1.2, desc: "+740.00T / sec" },
+    { id: "comet", name: "Halley's Banana Comet", icon: "🌠", kind: "click", power: 260000000000, baseCost: 3600000000000000000, scale: 1.21, desc: "+260.00B per click" },
+    { id: "multiverse", name: "Multiverse Plantation", icon: "♾️", kind: "cps", power: 6800000000000000, baseCost: 12000000000000000000, scale: 1.2, desc: "+6.80Qa / sec" },
+    { id: "omega", name: "Omega Peel Reactor", icon: "💠", kind: "cps", power: 64000000000000000, baseCost: 140000000000000000000, scale: 1.2, desc: "+64.00Qa / sec" },
+    { id: "godhand", name: "Hand of Potassium", icon: "🙌", kind: "click", power: 5500000000000, baseCost: 550000000000000000000, scale: 1.21, desc: "+5.50T per click" },
+    { id: "everything", name: "Everything Is Bananas", icon: "🍌", kind: "cps", power: 750000000000000000, baseCost: 2500000000000000000000, scale: 1.2, desc: "+750.00Qa / sec" },
+    { id: "tooMany", name: "WAY TOO MANY BANANAS", icon: "🤯", kind: "cps", power: 9900000000000000000, baseCost: 45000000000000000000000, scale: 1.22, desc: "+9.90Qi / sec" }
+  ];
+
+  const BOOSTS = [
+    { id: "doubleGloves", name: "Grippy Latex", icon: "🧤", cost: 250, desc: "All click gear gives 2× power" },
+    { id: "monkeyTraining", name: "Monkey Academy", icon: "🎓", cost: 750, desc: "2× Helpful Monkey & Banana Tree output" },
+    { id: "feverStretch", name: "Longer Fever", icon: "🔥", cost: 2400, desc: "Potassium Fever lasts 16s instead of 11s" },
+    { id: "goldenMagnet", name: "Golden Magnet", icon: "🧲", cost: 6500, desc: "Golden Bananas appear more often & pay +50%" },
+    { id: "smoothieBlend", name: "Turbo Blenders", icon: "🍹", cost: 18000, desc: "2× Smoothie Stand & Gorilla Crew output" },
+    { id: "critPeel", name: "Lucky Critical Peels", icon: "💥", cost: 48000, desc: "15% click chance for a 5× Mega Crit" },
+    { id: "clickSynergy", name: "Potassium Flow", icon: "⚡", cost: 150000, desc: "Each click adds +5% of Bananas/sec" },
+    { id: "rocketFuel", name: "Tropical Thrusters", icon: "🛰️", cost: 420000, desc: "2× Orchard, Rocket & Drone output" },
+    { id: "hyperCore", name: "Overclocked Orchard", icon: "⚛️", cost: 1200000, desc: "+75% boost to all passive Bananas/sec" },
+    { id: "factoryOvertime", name: "24/7 Split Shifts", icon: "🏭", cost: 12000000, desc: "2× Reactor, Factory & Temple output" },
+    { id: "superCrit", name: "Jackpot Crits", icon: "🎯", cost: 85000000, desc: "Crit chance rises to 25% & deals 8×!" },
+    { id: "bakeryGlaze", name: "Caramel Banana Glaze", icon: "🍞", cost: 650000000, desc: "2× Portal, Bakery & Banana Island output" },
+    { id: "megaSynergy", name: "Hyper-Flow Clicks", icon: "🌊", cost: 5000000000, desc: "Clicks gain an extra +10% of Bananas/sec" },
+    { id: "lunarHarvest", name: "Moonlight Ripening", icon: "🌕", cost: 75000000000, desc: "2× Orbital Array, Moon & Star output" },
+    { id: "eternalFever", name: "Endless Potassium", icon: "🌋", cost: 900000000000, desc: "Potassium Fever lasts 24s & pays 3.5×!" },
+    { id: "goldenStorm", name: "Golden Shower Magnet", icon: "✨", cost: 15000000000000, desc: "Golden Bananas pay 3× bonus & rush lasts 16s" },
+    { id: "galacticPeel", name: "Nebula Fertilizer", icon: "🌌", cost: 180000000000000, desc: "2× Nebula, Singularity & Time-Loop output" },
+    { id: "riftStabilizer", name: "5D Peel Stabilizer", icon: "🔮", cost: 4500000000000000, desc: "2× 5D Rift, Council & Super-Bot output" },
+    { id: "multiverseBoost", name: "Infinite Ripeness", icon: "♾️", cost: 90000000000000000, desc: "All click gear gains another 3× multiplier!" },
+    { id: "omegaCore", name: "Omega Overdrive", icon: "💠", cost: 1500000000000000000, desc: "All passive Bananas/sec multiplied by 3×!" },
+    { id: "tooMuchBoost", name: "TOO MUCH POTASSIUM", icon: "🤯", cost: 50000000000000000000, desc: "Global 5× boost to EVERYTHING!" }
+  ];
+
+  const SKINS = [
+    { id: "classic", name: "Classic Cavendish", icon: "🍌", cost: 0, desc: "Fresh sunlit yellow peel" },
+    { id: "gold", name: "24K Foil Peel", icon: "✨", cost: 5000, desc: "High-luster championship sheen" },
+    { id: "mint", name: "Frost Mint Peel", icon: "🌿", cost: 25000, desc: "Cool emerald tropical glow" },
+    { id: "neon", name: "Cosmic Neon Peel", icon: "🌌", cost: 120000, desc: "Electric cyan-violet arcade finish" },
+    { id: "ruby", name: "Ruby Sunset Peel", icon: "🌺", cost: 500000, desc: "Warm berry-crimson gleam" },
+    { id: "lime", name: "Radioactive Lime", icon: "☢️", cost: 2500000, desc: "Hyper-vivid glowing citrus aura" },
+    { id: "violet", name: "Plasma Violet", icon: "🍇", cost: 25000000, desc: "Royal ultraviolet energy coat" },
+    { id: "ice", name: "Glacier Cryo Peel", icon: "❄️", cost: 250000000, desc: "Sub-zero crystalline frost sheen" },
+    { id: "lava", name: "Magma Ember Peel", icon: "🌋", cost: 5000000000, desc: "Volcanic roasted amber glow" },
+    { id: "obsidian", name: "Midnight Obsidian", icon: "🖤", cost: 100000000000, desc: "Stealth dark-chrome metallic peel" },
+    { id: "prism", name: "Prismatic Holo", icon: "🌈", cost: 5000000000000, desc: "Iridescent hyper-saturated shimmer" },
+    { id: "antimatter", name: "Antimatter Banana", icon: "⚡", cost: 250000000000000, desc: "Inverted void-bright energy peel" }
+  ];
+
+  const BADGES = [
+    { id: "b1", name: "First Peel", desc: "Harvest 50 bananas", check: (s) => s.lifetime >= 50 },
+    { id: "b2", name: "Bunch Builder", desc: "Harvest 1,000 bananas", check: (s) => s.lifetime >= 1000 },
+    { id: "b3", name: "Jungle Crew", desc: "Own 15 total upgrades", check: (s) => totalOwned(s) >= 15 },
+    { id: "b4", name: "Orchard Boss", desc: "Reach 500 bananas/sec", check: () => calcCps() >= 500 },
+    { id: "b5", name: "Boost Collector", desc: "Unlock 3 Boost upgrades", check: (s) => s.boosts.length >= 3 },
+    { id: "b6", name: "Banana Baron", desc: "Harvest 100,000 bananas", check: (s) => s.lifetime >= 100000 },
+    { id: "b7", name: "Style Icon", desc: "Unlock a custom Banana Skin", check: (s) => s.skins.length >= 2 },
+    { id: "b8", name: "Millionaire Peel", desc: "Harvest 1,000,000 bananas", check: (s) => s.lifetime >= 1000000 },
+    { id: "b9", name: "Empire Harvest", desc: "Own 100 total shop items", check: (s) => totalOwned(s) >= 100 },
+    { id: "b10", name: "Potassium Legend", desc: "Harvest 100M bananas", check: (s) => s.lifetime >= 1e8 },
+    { id: "b11", name: "Billionaire Bunch", desc: "Harvest 1B bananas", check: (s) => s.lifetime >= 1e9 },
+    { id: "b12", name: "Trillionaire Tropic", desc: "Harvest 1T bananas", check: (s) => s.lifetime >= 1e12 },
+    { id: "b13", name: "Quadrillion Peel", desc: "Harvest 1Qa bananas", check: (s) => s.lifetime >= 1e15 },
+    { id: "b14", name: "Quintillion Crunch", desc: "Harvest 1Qi bananas", check: (s) => s.lifetime >= 1e18 },
+    { id: "b15", name: "Sextillion Split", desc: "Harvest 1Sx bananas", check: (s) => s.lifetime >= 1e21 },
+    { id: "b16", name: "Warehouse Overflow", desc: "Own 300 total shop items", check: (s) => totalOwned(s) >= 300 },
+    { id: "b17", name: "Hoarder Supreme", desc: "Own 750 total shop items", check: (s) => totalOwned(s) >= 750 },
+    { id: "b18", name: "Boost Maniac", desc: "Unlock 12 Boost upgrades", check: (s) => s.boosts.length >= 12 },
+    { id: "b19", name: "Fashion Royalty", desc: "Unlock 6 Banana Skins", check: (s) => s.skins.length >= 6 },
+    { id: "b20", name: "Way Too Many", desc: "Buy WAY TOO MANY BANANAS", check: (s) => (s.owned.tooMany || 0) >= 1 }
+  ];
+
+  let state = {
+    bananas: 0,
+    lifetime: 0,
+    goldenPeels: 0,
+    owned: {},
+    earnedBadges: [],
+    boosts: [],
+    skins: ["classic"],
+    activeSkin: "classic"
+  };
+
+  try {
+    const raw = localStorage.getItem(LS_SAVE);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        state.bananas = Number(parsed.bananas) || 0;
+        state.lifetime = Number(parsed.lifetime) || 0;
+        state.goldenPeels = Number(parsed.goldenPeels) || 0;
+        state.owned = parsed.owned && typeof parsed.owned === "object" ? parsed.owned : {};
+        state.earnedBadges = Array.isArray(parsed.earnedBadges) ? parsed.earnedBadges : [];
+        state.boosts = Array.isArray(parsed.boosts) ? parsed.boosts : [];
+        state.skins = Array.isArray(parsed.skins) && parsed.skins.length ? parsed.skins : ["classic"];
+        state.activeSkin = typeof parsed.activeSkin === "string" ? parsed.activeSkin : "classic";
+      }
+    }
+  } catch {}
+
+  function hasBoost(id) {
+    return state.boosts.includes(id);
+  }
+
+  function totalOwned(s = state) {
+    let sum = 0;
+    for (const k in s.owned) sum += s.owned[k] || 0;
+    return sum;
+  }
+
+  let activeTab = "upgrades";
+  let buyQty = 1; // 1 | 10 | "max"
+  let fever = 0; // 0..100
+  let frenzyTimer = 0;
+  let goldenRushTimer = 0;
+  let muted = false;
+  let pendingConfirm = null;
+
+  // Web Audio
+  let actx = null;
+  function audio() {
+    if (muted) return null;
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) actx = new AC();
+    }
+    if (actx && actx.state === "suspended") actx.resume().catch(() => {});
+    return actx;
+  }
+  function tone(freq, dur = 0.05, type = "triangle", vol = 0.04, delay = 0) {
+    const c = audio();
+    if (!c) return;
+    const t = c.currentTime + delay;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+  function sfxClick() { tone(540 + Math.random() * 140, 0.04, "sine", 0.038); }
+  function sfxBuy() {
+    tone(523, 0.06, "triangle", 0.045, 0);
+    tone(784, 0.09, "triangle", 0.045, 0.05);
+  }
+  function sfxGolden() {
+    [587, 784, 988, 1318].forEach((f, i) => tone(f, 0.13, "triangle", 0.055, i * 0.06));
+  }
+
+  function fmt(n) {
+    if (n >= 1e24) return (n / 1e24).toFixed(2) + "Sp";
+    if (n >= 1e21) return (n / 1e21).toFixed(2) + "Sx";
+    if (n >= 1e18) return (n / 1e18).toFixed(2) + "Qi";
+    if (n >= 1e15) return (n / 1e15).toFixed(2) + "Qa";
+    if (n >= 1e12) return (n / 1e12).toFixed(2) + "T";
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+    return Math.floor(n).toLocaleString("en-US");
+  }
+
+  function globalMult() {
+    const badgeBonus = 1 + state.earnedBadges.length * 0.10;
+    const peelBonus = 1 + state.goldenPeels * 0.25;
+    const feverBonus = frenzyTimer > 0 ? (hasBoost("eternalFever") ? 3.5 : 2.5) : 1;
+    const rushBonus = goldenRushTimer > 0 ? 3 : 1;
+    const tooMuch = hasBoost("tooMuchBoost") ? 5 : 1;
+    return badgeBonus * peelBonus * feverBonus * rushBonus * tooMuch;
+  }
+
+  function calcCps() {
+    let base = 0;
+    for (const it of ITEMS) {
+      if (it.kind !== "cps") continue;
+      let power = it.power;
+      if (hasBoost("monkeyTraining") && (it.id === "monkey" || it.id === "tree")) power *= 2;
+      if (hasBoost("smoothieBlend") && (it.id === "stand" || it.id === "gorilla")) power *= 2;
+      if (hasBoost("rocketFuel") && (it.id === "orchard" || it.id === "rocket" || it.id === "drone")) power *= 2;
+      if (hasBoost("factoryOvertime") && (it.id === "reactor" || it.id === "factory" || it.id === "temple")) power *= 2;
+      if (hasBoost("bakeryGlaze") && (it.id === "portal" || it.id === "bakery" || it.id === "continent")) power *= 2;
+      if (hasBoost("lunarHarvest") && (it.id === "satellite" || it.id === "moon" || it.id === "sun")) power *= 2;
+      if (hasBoost("galacticPeel") && (it.id === "galaxy" || it.id === "blackhole" || it.id === "timeline")) power *= 2;
+      if (hasBoost("riftStabilizer") && (it.id === "dimension" || it.id === "council" || it.id === "cloud")) power *= 2;
+      base += (state.owned[it.id] || 0) * power;
+    }
+    if (hasBoost("hyperCore")) base *= 1.75;
+    if (hasBoost("omegaCore")) base *= 3;
+    return base * globalMult();
+  }
+
+  function calcCpc() {
+    let base = 1;
+    let clickMult = hasBoost("doubleGloves") ? 2 : 1;
+    if (hasBoost("multiverseBoost")) clickMult *= 3;
+    for (const it of ITEMS) {
+      if (it.kind === "click") base += (state.owned[it.id] || 0) * it.power * clickMult;
+    }
+    let total = base * globalMult();
+    let synPct = hasBoost("clickSynergy") ? 0.05 : 0;
+    if (hasBoost("megaSynergy")) synPct += 0.10;
+    if (synPct > 0) total += calcCps() * synPct;
+    return total;
+  }
+
+  function itemCost(item, count) {
+    const owned = state.owned[item.id] || 0;
+    let total = 0;
+    for (let i = 0; i < count; i++) {
+      total += Math.floor(item.baseCost * Math.pow(item.scale, owned + i));
+    }
+    return total;
+  }
+
+  function maxAffordable(item) {
+    let owned = state.owned[item.id] || 0;
+    let budget = state.bananas;
+    let count = 0;
+    let total = 0;
+    while (count < 100) {
+      const next = Math.floor(item.baseCost * Math.pow(item.scale, owned + count));
+      if (total + next > budget) break;
+      total += next;
+      count++;
+    }
+    return { count, cost: total };
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(LS_SAVE, JSON.stringify(state));
+      const bestScore = Math.floor(state.lifetime);
+      const prevBest = Number(localStorage.getItem(LS_BEST)) || 0;
+      if (bestScore > prevBest) {
+        localStorage.setItem(LS_BEST, String(bestScore));
+      }
+      window.lobbyScore?.(bestScore);
+    } catch {}
+  }
+
+  function checkBadges() {
+    let changed = false;
+    for (const b of BADGES) {
+      if (!state.earnedBadges.includes(b.id) && b.check(state)) {
+        state.earnedBadges.push(b.id);
+        changed = true;
+        sfxGolden();
+        spawnFloating(`Badge: ${b.name}!`, window.innerWidth * 0.3, 120);
+      }
+    }
+    if (changed && activeTab === "badges") renderShop();
+  }
+
+  const stageEl = document.getElementById("stage");
+  const bananaBtn = document.getElementById("bananaBtn");
+
+  function spawnFloating(text, clientX, clientY) {
+    const rect = stageEl.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.className = "float-num";
+    el.textContent = text;
+    el.style.left = `${Math.max(30, Math.min(rect.width - 30, clientX - rect.left))}px`;
+    el.style.top = `${Math.max(30, Math.min(rect.height - 40, clientY - rect.top))}px`;
+    stageEl.appendChild(el);
+    setTimeout(() => el.remove(), 760);
+  }
+
+  function applySkin() {
+    bananaBtn.classList.remove(
+      "skin-gold", "skin-mint", "skin-neon", "skin-ruby", "skin-lime",
+      "skin-violet", "skin-ice", "skin-lava", "skin-obsidian", "skin-prism", "skin-antimatter"
+    );
+    if (state.activeSkin && state.activeSkin !== "classic") {
+      bananaBtn.classList.add(`skin-${state.activeSkin}`);
+    }
+  }
+
+  function handleBananaClick(clientX, clientY) {
+    let gain = calcCpc();
+    let isCrit = false;
+    const critChance = hasBoost("superCrit") ? 0.25 : hasBoost("critPeel") ? 0.15 : 0;
+    const critMult = hasBoost("superCrit") ? 8 : 5;
+    if (critChance > 0 && Math.random() < critChance) {
+      gain *= critMult;
+      isCrit = true;
+    }
+    state.bananas += gain;
+    state.lifetime += gain;
+    if (isCrit) sfxGolden();
+    else sfxClick();
+
+    bananaBtn.classList.remove("squish");
+    void bananaBtn.offsetWidth;
+    bananaBtn.classList.add("squish");
+    setTimeout(() => bananaBtn.classList.remove("squish"), 85);
+
+    if (frenzyTimer <= 0) {
+      fever = Math.min(100, fever + 8.5);
+      if (fever >= 100) {
+        frenzyTimer = hasBoost("eternalFever") ? 24 : hasBoost("feverStretch") ? 16 : 11;
+        fever = 100;
+        sfxGolden();
+      }
+    }
+
+    spawnFloating(isCrit ? `CRIT +${fmt(gain)}!` : `+${fmt(gain)}`, clientX, clientY);
+    checkBadges();
+    renderHud();
+  }
+
+  bananaBtn.addEventListener("pointerdown", (e) => {
+    handleBananaClick(e.clientX, e.clientY);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === " " || e.code === "Space") {
+      e.preventDefault();
+      const r = bananaBtn.getBoundingClientRect();
+      handleBananaClick(r.left + r.width / 2, r.top + r.height / 3);
+    }
+  });
+
+  // Golden Banana random spawns
+  function spawnGoldenBanana() {
+    if (stageEl.querySelector(".golden-banana")) return;
+    const g = document.createElement("button");
+    g.type = "button";
+    g.className = "golden-banana";
+    g.title = "Golden Banana Bonus!";
+    g.setAttribute("aria-label", "Golden Banana Bonus");
+    g.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="gBan" x1="15%" y1="15%" x2="88%" y2="88%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="35%" stop-color="#fef08a"/>
+          <stop offset="75%" stop-color="#facc15"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+      </defs>
+      <path d="M12 49 C7 42, 8 31, 15 21 C23 11, 35 7, 48 8 C49 12, 48 19, 45 27 C40 39, 28 52, 12 49 Z" fill="url(#gBan)" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M14 46 C17 36, 25 22, 43 12" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+      <path d="M46 8 L52 4 L55 8 L49 12 Z" fill="#78350f"/>
+      <circle cx="29" cy="31" r="1.1" fill="#92400e" opacity="0.45"/>
+      <circle cx="35" cy="24" r="1" fill="#92400e" opacity="0.45"/>
+    </svg>`;
+    g.style.left = `${12 + Math.random() * 72}%`;
+    g.style.top = `${18 + Math.random() * 58}%`;
+    g.addEventListener("click", (e) => {
+      e.stopPropagation();
+      let magMult = hasBoost("goldenMagnet") ? 1.5 : 1;
+      if (hasBoost("goldenStorm")) magMult *= 2;
+      const bonus = Math.max(150, calcCps() * 25 + calcCpc() * 35) * magMult;
+      state.bananas += bonus;
+      state.lifetime += bonus;
+      goldenRushTimer = hasBoost("goldenStorm") ? 16 : 10;
+      sfxGolden();
+      spawnFloating(`GOLDEN +${fmt(bonus)} (3×)!`, e.clientX, e.clientY);
+      g.remove();
+      checkBadges();
+      renderHud();
+    });
+    stageEl.appendChild(g);
+    setTimeout(() => g.remove(), 7500);
+  }
+  setInterval(() => {
+    const chance = hasBoost("goldenStorm") ? 0.9 : hasBoost("goldenMagnet") ? 0.72 : 0.45;
+    if (Math.random() < chance) spawnGoldenBanana();
+  }, 15000);
+
+  const EVO_STAGES = [
+    { min: 0, name: "Sprout Banana", swarm: 0 },
+    { min: 100, name: "Sun-Ripened", swarm: 0 },
+    { min: 1000, name: "Twin Bunch", swarm: 2 },
+    { min: 25000, name: "Triple Bunch", swarm: 4 },
+    { min: 500000, name: "Royal Bunch", swarm: 6 },
+    { min: 10000000, name: "Cosmic Bunch", swarm: 9 },
+    { min: 100000000, name: "Mega 5-Hand", swarm: 12 },
+    { min: 5000000000, name: "Banana Swarm", swarm: 16 },
+    { min: 250000000000, name: "Supernova Bunch", swarm: 20 },
+    { min: 10000000000000, name: "Galactic Cluster", swarm: 24 },
+    { min: 500000000000000, name: "Quasar Peel", swarm: 28 },
+    { min: 25000000000000000, name: "Multiverse Bunch", swarm: 32 },
+    { min: 1000000000000000000, name: "Bananularity", swarm: 38 },
+    { min: 100000000000000000000, name: "WAY TOO MANY BANANAS", swarm: 48 }
+  ];
+
+  const SWARM_SPOTS = Array.from({ length: 48 }, (_, i) => {
+    const angle = i * 2.39996;
+    const radius = 24 + (i % 6) * 11;
+    const x = Math.max(4, Math.min(94, 50 + Math.cos(angle) * radius * 0.9));
+    const y = Math.max(6, Math.min(92, 50 + Math.sin(angle) * radius * 0.85));
+    const size = 14 + (i % 4) * 4;
+    const delay = ((i * 0.37) % 4).toFixed(2);
+    return { x: x.toFixed(1), y: y.toFixed(1), size, delay };
+  });
+
+  function getEvoStage(count) {
+    let idx = 0;
+    for (let i = 0; i < EVO_STAGES.length; i++) {
+      if (count >= EVO_STAGES[i].min) idx = i;
+    }
+    return idx;
+  }
+
+  let currentEvoStage = -1;
+  let highestEvoCelebrated = getEvoStage(state.bananas);
+  const haloEl = document.getElementById("haloEl");
+  const subEl = document.getElementById("subEl");
+  const stageSwarmEl = document.getElementById("stageSwarm");
+
+  function renderStageSwarm(count) {
+    stageSwarmEl.innerHTML = "";
+    for (let i = 0; i < count && i < SWARM_SPOTS.length; i++) {
+      const sp = SWARM_SPOTS[i];
+      const el = document.createElement("span");
+      el.className = "swarm-ban";
+      el.textContent = "🍌";
+      el.style.left = `${sp.x}%`;
+      el.style.top = `${sp.y}%`;
+      el.style.fontSize = `${sp.size}px`;
+      el.style.animationDelay = `-${sp.delay}s`;
+      stageSwarmEl.appendChild(el);
+    }
+  }
+
+  function updateBananaEvolution(announce = true) {
+    const nextIdx = getEvoStage(state.bananas);
+    const stageChanged = nextIdx !== currentEvoStage;
+    currentEvoStage = nextIdx;
+    if (stageChanged) {
+      for (let i = 0; i < EVO_STAGES.length; i++) {
+        bananaBtn.classList.toggle(`evo-${i}`, i === nextIdx);
+        haloEl.classList.toggle(`evo-${i}`, i === nextIdx);
+      }
+      renderStageSwarm(EVO_STAGES[nextIdx].swarm);
+    }
+    const stageInfo = EVO_STAGES[nextIdx];
+    const nextStage = EVO_STAGES[nextIdx + 1];
+    subEl.textContent = nextStage
+      ? `Form ${nextIdx + 1}/${EVO_STAGES.length}: ${stageInfo.name} • Next at ${fmt(nextStage.min)} 🍌`
+      : `Form ${nextIdx + 1}/${EVO_STAGES.length}: ${stageInfo.name} • OVERFLOWING!`;
+
+    if (announce && nextIdx > highestEvoCelebrated) {
+      highestEvoCelebrated = nextIdx;
+      sfxGolden();
+      const r = bananaBtn.getBoundingClientRect();
+      spawnFloating(`EVOLVED: ${stageInfo.name}!`, r.left + r.width / 2, r.top + 18);
+    }
+  }
+
+  function renderHud() {
+    document.getElementById("bananasEl").textContent = fmt(state.bananas);
+    document.getElementById("cpcVal").textContent = fmt(calcCpc());
+    document.getElementById("cpsVal").textContent = fmt(calcCps());
+    document.getElementById("peelsVal").textContent = String(state.goldenPeels);
+    document.getElementById("lifeVal").textContent = fmt(state.lifetime);
+    updateBananaEvolution(true);
+
+    const mult = globalMult();
+    const feverMax = hasBoost("eternalFever") ? 24 : hasBoost("feverStretch") ? 16 : 11;
+    document.getElementById("multLabel").textContent =
+      frenzyTimer > 0
+        ? `FEVER ${Math.ceil(frenzyTimer)}s (${mult.toFixed(1)}×)`
+        : goldenRushTimer > 0
+        ? `GOLDEN ${Math.ceil(goldenRushTimer)}s (${mult.toFixed(1)}×)`
+        : `${mult.toFixed(1)}× Boost`;
+    document.getElementById("feverFill").style.width = `${frenzyTimer > 0 ? Math.min(100, (frenzyTimer / feverMax) * 100) : fever}%`;
+    stageEl.classList.toggle("frenzy", frenzyTimer > 0 || goldenRushTimer > 0);
+
+    const ascendBtn = document.getElementById("ascendBtn");
+    if (state.lifetime >= 100000) {
+      const gainPeels = Math.max(1, Math.floor(Math.sqrt(state.lifetime / 100000)));
+      ascendBtn.style.display = "inline-flex";
+      ascendBtn.textContent = `Ascend (+${gainPeels} Peel${gainPeels > 1 ? "s" : ""})`;
+    } else {
+      ascendBtn.style.display = "none";
+    }
+
+    // Update affordability on shop buttons without tearing down DOM mid-click
+    if (activeTab === "upgrades") {
+      document.querySelectorAll(".item-card[data-id]").forEach((card) => {
+        const id = card.dataset.id;
+        const item = ITEMS.find((x) => x.id === id);
+        if (!item) return;
+        let qty = buyQty === "max" ? maxAffordable(item).count : buyQty;
+        let cost = buyQty === "max" ? maxAffordable(item).cost : itemCost(item, qty);
+        const canBuy = qty > 0 && state.bananas >= cost;
+        card.disabled = !canBuy;
+        const costEl = card.querySelector(".item-cost");
+        const ownedEl = card.querySelector(".item-owned");
+        if (costEl) costEl.textContent = qty > 0 ? `${fmt(cost)} 🍌${qty > 1 ? ` (×${qty})` : ""}` : `${fmt(itemCost(item, 1))} 🍌`;
+        if (ownedEl) ownedEl.textContent = `Owned: ${state.owned[item.id] || 0}`;
+      });
+    } else if (activeTab === "boosts") {
+      document.querySelectorAll(".boost-card[data-boost]").forEach((card) => {
+        const b = BOOSTS.find((x) => x.id === card.dataset.boost);
+        if (!b) return;
+        const owned = hasBoost(b.id);
+        card.disabled = owned || state.bananas < b.cost;
+        card.classList.toggle("owned", owned);
+      });
+      document.querySelectorAll(".boost-card[data-skin]").forEach((card) => {
+        const sk = SKINS.find((x) => x.id === card.dataset.skin);
+        if (!sk) return;
+        const unlocked = state.skins.includes(sk.id);
+        card.disabled = !unlocked && state.bananas < sk.cost;
+        card.classList.toggle("equipped", state.activeSkin === sk.id);
+      });
+    }
+  }
+
+  function renderShop() {
+    const list = document.getElementById("shopList");
+    const qtyRow = document.getElementById("qtyRow");
+    qtyRow.style.display = activeTab === "upgrades" ? "flex" : "none";
+    list.innerHTML = "";
+
+    if (activeTab === "upgrades") {
+      for (const item of ITEMS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item-card";
+        btn.dataset.id = item.id;
+        const tag = item.kind === "click"
+          ? `<span class="item-tag click">Click</span>`
+          : `<span class="item-tag auto">Auto</span>`;
+        btn.innerHTML = `
+          <div class="item-left">
+            <div class="item-ico">${item.icon}</div>
+            <div>
+              <div class="item-name">${item.name}${tag}</div>
+              <div class="item-desc">${item.desc}</div>
+            </div>
+          </div>
+          <div class="item-right">
+            <div class="item-cost"></div>
+            <div class="item-owned"></div>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          const qty = buyQty === "max" ? maxAffordable(item).count : buyQty;
+          const cost = buyQty === "max" ? maxAffordable(item).cost : itemCost(item, qty);
+          if (qty <= 0 || state.bananas < cost) return;
+          state.bananas -= cost;
+          state.owned[item.id] = (state.owned[item.id] || 0) + qty;
+          sfxBuy();
+          checkBadges();
+          renderHud();
+          save();
+        });
+        list.appendChild(btn);
+      }
+    } else if (activeTab === "boosts") {
+      const h1 = document.createElement("div");
+      h1.className = "shop-section";
+      h1.textContent = "Power Upgrades (1-Time)";
+      list.appendChild(h1);
+
+      for (const b of BOOSTS) {
+        const owned = hasBoost(b.id);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `item-card boost-card${owned ? " owned" : ""}`;
+        btn.dataset.boost = b.id;
+        btn.disabled = owned || state.bananas < b.cost;
+        btn.innerHTML = `
+          <div class="item-left">
+            <div class="item-ico">${b.icon}</div>
+            <div>
+              <div class="item-name">${b.name}</div>
+              <div class="item-desc">${b.desc}</div>
+            </div>
+          </div>
+          <div class="item-right">
+            <div class="item-cost">${owned ? "Active" : `${fmt(b.cost)} 🍌`}</div>
+            <div class="item-owned">${owned ? "Purchased ✓" : "One-time"}</div>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          if (hasBoost(b.id) || state.bananas < b.cost) return;
+          state.bananas -= b.cost;
+          state.boosts.push(b.id);
+          sfxGolden();
+          checkBadges();
+          renderShop();
+          save();
+        });
+        list.appendChild(btn);
+      }
+
+      const h2 = document.createElement("div");
+      h2.className = "shop-section";
+      h2.style.marginTop = "6px";
+      h2.textContent = "Banana Skins";
+      list.appendChild(h2);
+
+      for (const sk of SKINS) {
+        const unlocked = state.skins.includes(sk.id);
+        const equipped = state.activeSkin === sk.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `item-card boost-card${equipped ? " equipped" : ""}`;
+        btn.dataset.skin = sk.id;
+        btn.disabled = !unlocked && state.bananas < sk.cost;
+        btn.innerHTML = `
+          <div class="item-left">
+            <div class="item-ico">${sk.icon}</div>
+            <div>
+              <div class="item-name">${sk.name}</div>
+              <div class="item-desc">${sk.desc}</div>
+            </div>
+          </div>
+          <div class="item-right">
+            <div class="item-cost">${equipped ? "Equipped" : unlocked ? "Equip" : `${fmt(sk.cost)} 🍌`}</div>
+            <div class="item-owned">${unlocked ? "Unlocked" : "Cosmetic"}</div>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          if (!state.skins.includes(sk.id)) {
+            if (state.bananas < sk.cost) return;
+            state.bananas -= sk.cost;
+            state.skins.push(sk.id);
+            sfxGolden();
+          } else {
+            sfxBuy();
+          }
+          state.activeSkin = sk.id;
+          applySkin();
+          checkBadges();
+          renderShop();
+          save();
+        });
+        list.appendChild(btn);
+      }
+    } else {
+      for (const b of BADGES) {
+        const earned = state.earnedBadges.includes(b.id);
+        const card = document.createElement("div");
+        card.className = `badge-card ${earned ? "earned" : ""}`;
+        card.innerHTML = `
+          <div>
+            <div class="item-name">${earned ? "★ " : ""}${b.name}</div>
+            <div class="item-desc">${b.desc}</div>
+          </div>
+          <div class="item-owned">${earned ? "+10% Active" : "Locked"}</div>
+        `;
+        list.appendChild(card);
+      }
+    }
+    renderHud();
+  }
+
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.addEventListener("click", () => {
+      activeTab = t.dataset.tab;
+      document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
+      renderShop();
+    });
+  });
+
+  document.querySelectorAll(".qty-btn").forEach((q) => {
+    q.addEventListener("click", () => {
+      buyQty = q.dataset.qty === "max" ? "max" : Number(q.dataset.qty);
+      document.querySelectorAll(".qty-btn").forEach((x) => x.classList.toggle("active", x === q));
+      renderHud();
+    });
+  });
+
+  document.getElementById("muteBtn").addEventListener("click", (e) => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? "Sound Off" : "Sound On";
+  });
+
+  const confirmBar = document.getElementById("confirmBar");
+  const confirmMsg = document.getElementById("confirmMsg");
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    pendingConfirm = "reset";
+    confirmMsg.textContent = "Reset all Banana Clicker progress and start from 0?";
+    confirmBar.classList.add("show");
+  });
+  document.getElementById("ascendBtn").addEventListener("click", () => {
+    const gainPeels = Math.max(1, Math.floor(Math.sqrt(state.lifetime / 100000)));
+    pendingConfirm = "ascend";
+    confirmMsg.textContent = `Ascend now for +${gainPeels} Golden Peel(s)? (+25% permanent boost each, resets current bananas & shop)`;
+    confirmBar.classList.add("show");
+  });
+  document.getElementById("confirmNo").addEventListener("click", () => {
+    pendingConfirm = null;
+    confirmBar.classList.remove("show");
+  });
+  document.getElementById("confirmYes").addEventListener("click", () => {
+    if (pendingConfirm === "reset") {
+      state = { bananas: 0, lifetime: 0, goldenPeels: 0, owned: {}, earnedBadges: [], boosts: [], skins: ["classic"], activeSkin: "classic" };
+      fever = 0; frenzyTimer = 0; goldenRushTimer = 0;
+      highestEvoCelebrated = 0;
+      applySkin();
+      try { localStorage.removeItem(LS_SAVE); } catch {}
+    } else if (pendingConfirm === "ascend") {
+      const gainPeels = Math.max(1, Math.floor(Math.sqrt(state.lifetime / 100000)));
+      state.goldenPeels += gainPeels;
+      state.bananas = 0;
+      state.owned = {};
+      state.boosts = [];
+      fever = 0; frenzyTimer = 0; goldenRushTimer = 0;
+      highestEvoCelebrated = 0;
+      sfxGolden();
+    }
+    pendingConfirm = null;
+    confirmBar.classList.remove("show");
+    save();
+    renderShop();
+  });
+
+  // Main passive loop
+  let last = performance.now();
+  let saveAcc = 0;
+  function tick(now) {
+    const dt = Math.min(0.25, (now - last) / 1000);
+    last = now;
+
+    if (frenzyTimer > 0) {
+      frenzyTimer = Math.max(0, frenzyTimer - dt);
+      if (frenzyTimer === 0) fever = 0;
+    } else if (fever > 0) {
+      fever = Math.max(0, fever - dt * 10);
+    }
+    if (goldenRushTimer > 0) goldenRushTimer = Math.max(0, goldenRushTimer - dt);
+
+    const passive = calcCps() * dt;
+    if (passive > 0) {
+      state.bananas += passive;
+      state.lifetime += passive;
+    }
+
+    checkBadges();
+    renderHud();
+
+    saveAcc += dt;
+    if (saveAcc >= 2) {
+      saveAcc = 0;
+      save();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  applySkin();
+  renderShop();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

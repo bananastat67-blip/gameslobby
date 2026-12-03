@@ -1,0 +1,6 @@
+{
+  "name": "THE LOBBY — Arcade Game Hub",
+  "description": "A neon arcade lobby with 32 playable browser games in one room — action, racing, strategy, puzzle, survival, fighting, and chill cabinets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

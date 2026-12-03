@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>STARPOP</title>
+<style>
+  :root {
+    --bg: #08091a;
+    --panel: rgba(13, 17, 40, 0.9);
+    --line: rgba(167, 139, 250, 0.25);
+    --text: #eef3ff;
+    --muted: #93a3ce;
+    --gold: #ffd24a;
+    --cyan: #5cecff;
+    --pink: #ff6ec7;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 15%, #1d1847 0%, #0b0e24 58%, var(--bg) 100%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  }
+  .shell {
+    height: 100vh;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 12px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 8px 14px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .star-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #a78bfa, #ff6ec7);
+    color: #fff;
+    font-size: 16px;
+    box-shadow: 0 0 14px rgba(167, 139, 250, 0.55);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 15px;
+    letter-spacing: 0.14em;
+    font-weight: 900;
+  }
+  .brand small {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #c4b5fd;
+    font-weight: 700;
+  }
+  .stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 4px 12px;
+    min-width: 78px;
+    text-align: center;
+  }
+  .stat-k {
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .stat-v {
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-v.gold { color: var(--gold); }
+  .stat-v.cyan { color: var(--cyan); }
+  .stat-v.pink { color: var(--pink); }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); border-color: #c4b5fd; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .board-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: radial-gradient(circle at 50% 45%, #161b44 0%, #090c20 80%);
+    border: 1.5px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.55), 0 18px 40px rgba(0, 0, 0, 0.45);
+  }
+  canvas#grid {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  .combo-toast {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(12, 16, 40, 0.88);
+    border: 1px solid rgba(255, 210, 74, 0.55);
+    color: var(--gold);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .combo-toast.show { opacity: 1; }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 9, 24, 0.8);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    gap: 14px;
+    z-index: 10;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 {
+    margin: 0;
+    font-size: clamp(24px, 4vw, 38px);
+    letter-spacing: 0.14em;
+    background: linear-gradient(90deg, #5cecff, #c4b5fd, #ff6ec7);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .overlay p {
+    margin: 0;
+    max-width: 430px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #c5d1f0;
+  }
+  .mode-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .cta {
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    border: none;
+    color: #fff;
+    border-radius: 999px;
+    padding: 12px 24px;
+    font-size: 12.5px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(139, 92, 246, 0.35);
+    transition: transform 0.12s;
+  }
+  .cta.alt {
+    background: linear-gradient(135deg, #06b6d4, #3b82f6);
+    box-shadow: 0 10px 24px rgba(6, 182, 212, 0.3);
+  }
+  .cta:hover { transform: translateY(-2px); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="hud">
+    <div class="brand">
+      <div class="star-icon" aria-hidden="true">&#9733;</div>
+      <div>
+        <h1>STARPOP</h1>
+        <small>All-Ages Gem Cascade</small>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-k">Score</div>
+        <div class="stat-v cyan" id="scoreEl">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">Best</div>
+        <div class="stat-v gold" id="bestEl">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k" id="movesLabel">Moves</div>
+        <div class="stat-v pink" id="movesEl">30</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn" id="hintBtn">Hint (H)</button>
+      <button type="button" class="btn" id="muteBtn">Sound On</button>
+      <button type="button" class="btn" id="menuBtn">New Game</button>
+    </div>
+  </header>
+
+  <div class="board-wrap" id="boardWrap">
+    <div class="combo-toast" id="comboToast"></div>
+    <canvas id="grid"></canvas>
+
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">STARPOP</h2>
+      <p id="ovSub">Click or drag adjacent gems to match 3 or more! Match 4 for a Star Blaster, or 5 for a Rainbow Nova that clears an entire color.</p>
+      <div class="mode-row">
+        <button type="button" class="cta" id="play30Btn">30-Move Challenge</button>
+        <button type="button" class="cta alt" id="playZenBtn">Relaxed Zen Mode</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const LS_BEST = "starpop_best_v1";
+  const N = 8;
+  const GEMS = [
+    { color: "#ff5c8a", shape: "heart" },
+    { color: "#5cecff", shape: "diamond" },
+    { color: "#ffd24a", shape: "star" },
+    { color: "#5ee08a", shape: "hex" },
+    { color: "#a78bfa", shape: "circle" },
+    { color: "#ff9d3d", shape: "triangle" }
+  ];
+
+  const canvas = document.getElementById("grid");
+  const wrap = document.getElementById("boardWrap");
+  const ctx = canvas.getContext("2d");
+  const overlay = document.getElementById("overlay");
+  const ovTitle = document.getElementById("ovTitle");
+  const ovSub = document.getElementById("ovSub");
+  const comboToast = document.getElementById("comboToast");
+
+  let muted = false;
+  let actx = null;
+  function audio() {
+    if (muted) return null;
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) actx = new AC();
+    }
+    if (actx && actx.state === "suspended") actx.resume().catch(() => {});
+    return actx;
+  }
+  function note(freq, dur = 0.08, type = "triangle", vol = 0.045, delay = 0) {
+    const c = audio();
+    if (!c) return;
+    const t = c.currentTime + delay;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+  function sfxPop(chain) {
+    const scale = [392, 440, 494, 523, 587, 659, 784, 880, 1046];
+    note(scale[Math.min(scale.length - 1, chain - 1)], 0.11, "triangle", 0.05);
+  }
+  function sfxSelect() { note(560, 0.04, "sine", 0.03); }
+  function sfxBad() { note(210, 0.09, "triangle", 0.035); }
+  function sfxDone() {
+    [523, 659, 784, 1046].forEach((f, i) => note(f, 0.15, "triangle", 0.05, i * 0.08));
+  }
+
+  let board = [];
+  let particles = [];
+  let score = 0;
+  let best = 0;
+  try { best = Number(localStorage.getItem(LS_BEST)) || 0; } catch {}
+  let zenMode = false;
+  let movesLeft = 30;
+  let selected = null;
+  let dragStart = null;
+  let hintPair = null;
+  let busy = false;
+  let gameOver = false;
+  let toastTimer = null;
+
+  // Geometry cache
+  let boardRect = { x: 0, y: 0, size: 400, cell: 50 };
+  function resize() {
+    const r = wrap.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(300, Math.floor(r.width * dpr));
+    canvas.height = Math.max(300, Math.floor(r.height * dpr));
+    const pad = 22 * dpr;
+    const s = Math.min(canvas.width - pad * 2, canvas.height - pad * 2);
+    boardRect = {
+      x: (canvas.width - s) / 2,
+      y: (canvas.height - s) / 2,
+      size: s,
+      cell: s / N
+    };
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function makeGem(type, power = null) {
+    return { type, power, scale: 1, yOff: 0 };
+  }
+
+  function showToast(msg) {
+    comboToast.textContent = msg;
+    comboToast.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => comboToast.classList.remove("show"), 1300);
+  }
+
+  function syncHud() {
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem(LS_BEST, String(best)); } catch {}
+      try { window.lobbyScore?.(best); } catch {}
+    }
+    document.getElementById("scoreEl").textContent = score.toLocaleString("en-US");
+    document.getElementById("bestEl").textContent = best.toLocaleString("en-US");
+    document.getElementById("movesLabel").textContent = zenMode ? "Mode" : "Moves";
+    document.getElementById("movesEl").textContent = zenMode ? "ZEN ∞" : String(movesLeft);
+  }
+
+  function findMatches(b = board) {
+    const matched = new Set();
+    const runs = [];
+    // Horizontal
+    for (let r = 0; r < N; r++) {
+      let c = 0;
+      while (c < N) {
+        const g = b[r][c];
+        if (!g || g.type < 0) { c++; continue; }
+        let end = c + 1;
+        while (end < N && b[r][end] && b[r][end].type === g.type) end++;
+        if (end - c >= 3) {
+          const cells = [];
+          for (let k = c; k < end; k++) {
+            matched.add(`${r},${k}`);
+            cells.push([r, k]);
+          }
+          runs.push(cells);
+        }
+        c = end;
+      }
+    }
+    // Vertical
+    for (let c = 0; c < N; c++) {
+      let r = 0;
+      while (r < N) {
+        const g = b[r][c];
+        if (!g || g.type < 0) { r++; continue; }
+        let end = r + 1;
+        while (end < N && b[end][c] && b[end][c].type === g.type) end++;
+        if (end - r >= 3) {
+          const cells = [];
+          for (let k = r; k < end; k++) {
+            matched.add(`${k},${c}`);
+            cells.push([k, c]);
+          }
+          runs.push(cells);
+        }
+        r = end;
+      }
+    }
+    return { matched, runs };
+  }
+
+  function findValidMove() {
+    const dirs = [[0, 1], [1, 0]];
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= N || nc >= N) continue;
+          const a = board[r][c], b = board[nr][nc];
+          if (!a || !b) continue;
+          if (a.power === "nova" || b.power === "nova") return [[r, c], [nr, nc]];
+          board[r][c] = b; board[nr][nc] = a;
+          const ok = findMatches().matched.size > 0;
+          board[r][c] = a; board[nr][nc] = b;
+          if (ok) return [[r, c], [nr, nc]];
+        }
+      }
+    }
+    return null;
+  }
+
+  function initBoard() {
+    board = Array.from({ length: N }, () => Array(N).fill(null));
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        let t;
+        do {
+          t = Math.floor(Math.random() * GEMS.length);
+        } while (
+          (c >= 2 && board[r][c - 1].type === t && board[r][c - 2].type === t) ||
+          (r >= 2 && board[r - 1][c].type === t && board[r - 2][c].type === t)
+        );
+        board[r][c] = makeGem(t);
+      }
+    }
+    if (!findValidMove()) initBoard();
+  }
+
+  function startGame(isZen) {
+    zenMode = isZen;
+    score = 0;
+    movesLeft = 30;
+    selected = null;
+    hintPair = null;
+    busy = false;
+    gameOver = false;
+    particles = [];
+    initBoard();
+    overlay.classList.add("hidden");
+    syncHud();
+    sfxPop(3);
+  }
+
+  function burst(r, c, color, count = 9) {
+    const cx = boardRect.x + (c + 0.5) * boardRect.cell;
+    const cy = boardRect.y + (r + 0.5) * boardRect.cell;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (40 + Math.random() * 140) * (boardRect.cell / 50);
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.35 + Math.random() * 0.25,
+        maxLife: 0.6,
+        size: (3 + Math.random() * 3.5) * (boardRect.cell / 56),
+        color
+      });
+    }
+  }
+
+  function sleep(ms) {
+    return new Promise((res) => setTimeout(res, ms));
+  }
+
+  async function resolveBoard(swapSpots = []) {
+    let chain = 0;
+    while (true) {
+      const { matched, runs } = findMatches();
+      if (matched.size === 0) break;
+      chain += 1;
+      sfxPop(chain);
+
+      // Expand blaster / nova power gems inside matched set
+      const queue = Array.from(matched);
+      const seen = new Set(queue);
+      while (queue.length) {
+        const key = queue.shift();
+        const [r, c] = key.split(",").map(Number);
+        const g = board[r][c];
+        if (!g) continue;
+        if (g.power === "blaster") {
+          for (let i = 0; i < N; i++) {
+            const k1 = `${r},${i}`, k2 = `${i},${c}`;
+            if (!seen.has(k1)) { seen.add(k1); queue.push(k1); }
+            if (!seen.has(k2)) { seen.add(k2); queue.push(k2); }
+          }
+        } else if (g.power === "nova") {
+          for (let rr = 0; rr < N; rr++) {
+            for (let cc = 0; cc < N; cc++) {
+              const kk = `${rr},${cc}`;
+              if (board[rr][cc]?.type === g.type && !seen.has(kk)) {
+                seen.add(kk); queue.push(kk);
+              }
+            }
+          }
+        }
+      }
+
+      // Determine if any run earns a power gem (4 -> blaster, 5+ -> nova)
+      const creations = [];
+      for (const run of runs) {
+        if (run.length >= 4) {
+          let anchor = run.find(([rr, cc]) => swapSpots.some(([sr, sc]) => sr === rr && sc === cc)) || run[Math.floor(run.length / 2)];
+          const baseGem = board[anchor[0]][anchor[1]];
+          if (baseGem) {
+            creations.push({
+              r: anchor[0],
+              c: anchor[1],
+              type: baseGem.type,
+              power: run.length >= 5 ? "nova" : "blaster"
+            });
+          }
+        }
+      }
+
+      const pts = seen.size * 30 * chain;
+      score += pts;
+      if (chain >= 2) showToast(`${chain}× Cascade! +${pts}`);
+
+      // Pop matched cells
+      for (const key of seen) {
+        const [r, c] = key.split(",").map(Number);
+        const g = board[r][c];
+        if (g) {
+          burst(r, c, g.power === "nova" ? "#ffffff" : GEMS[g.type].color, 10);
+          board[r][c] = null;
+        }
+      }
+
+      for (const cr of creations) {
+        board[cr.r][cr.c] = makeGem(cr.type, cr.power);
+      }
+
+      syncHud();
+      await sleep(170);
+
+      // Gravity drop
+      for (let c = 0; c < N; c++) {
+        let write = N - 1;
+        for (let r = N - 1; r >= 0; r--) {
+          if (board[r][c]) {
+            const g = board[r][c];
+            board[r][c] = null;
+            board[write][c] = g;
+            if (write !== r) g.yOff = -(write - r) * boardRect.cell * 0.7;
+            write--;
+          }
+        }
+        for (let r = write; r >= 0; r--) {
+          const g = makeGem(Math.floor(Math.random() * GEMS.length));
+          g.yOff = -(write + 1) * boardRect.cell * 0.8;
+          board[r][c] = g;
+        }
+      }
+      await sleep(190);
+    }
+
+    // Ensure at least one valid move exists
+    if (!findValidMove()) {
+      showToast("No moves left — reshuffling!");
+      initBoard();
+      await sleep(220);
+    }
+  }
+
+  async function trySwap(r1, c1, r2, c2) {
+    if (busy || gameOver) return;
+    if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return;
+    busy = true;
+    selected = null;
+    hintPair = null;
+
+    const a = board[r1][c1];
+    const b = board[r2][c2];
+    if (!a || !b) { busy = false; return; }
+
+    // Rainbow Nova + any gem clears all of that gem's color immediately!
+    if (a.power === "nova" || b.power === "nova") {
+      const targetType = a.power === "nova" ? b.type : a.type;
+      let cleared = 0;
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (board[r][c] && (board[r][c].type === targetType || (r === r1 && c === c1) || (r === r2 && c === c2))) {
+            burst(r, c, "#ffffff", 11);
+            board[r][c] = null;
+            cleared++;
+          }
+        }
+      }
+      score += cleared * 60;
+      showToast(`Rainbow Nova! +${cleared * 60}`);
+      sfxPop(6);
+      if (!zenMode) movesLeft = Math.max(0, movesLeft - 1);
+      syncHud();
+      await sleep(200);
+      // Gravity refill
+      for (let c = 0; c < N; c++) {
+        let write = N - 1;
+        for (let r = N - 1; r >= 0; r--) {
+          if (board[r][c]) {
+            const g = board[r][c];
+            board[r][c] = null;
+            board[write][c] = g;
+            write--;
+          }
+        }
+        for (let r = write; r >= 0; r--) {
+          const g = makeGem(Math.floor(Math.random() * GEMS.length));
+          g.yOff = -(write + 1) * boardRect.cell * 0.8;
+          board[r][c] = g;
+        }
+      }
+      await sleep(180);
+      await resolveBoard();
+    } else {
+      board[r1][c1] = b;
+      board[r2][c2] = a;
+      const { matched } = findMatches();
+      if (matched.size === 0) {
+        sfxBad();
+        await sleep(130);
+        board[r1][c1] = a;
+        board[r2][c2] = b;
+        busy = false;
+        return;
+      }
+      if (!zenMode) movesLeft = Math.max(0, movesLeft - 1);
+      syncHud();
+      await resolveBoard([[r1, c1], [r2, c2]]);
+    }
+
+    if (!zenMode && movesLeft <= 0) {
+      gameOver = true;
+      sfxDone();
+      syncHud();
+      ovTitle.textContent = "GREAT RUN!";
+      ovSub.textContent = `You scored ${score.toLocaleString("en-US")} points in 30 moves! Play again or switch to Relaxed Zen Mode.`;
+      overlay.classList.remove("hidden");
+    }
+    busy = false;
+  }
+
+  function cellAt(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    const dpr = canvas.width / Math.max(1, r.width);
+    const x = (clientX - r.left) * dpr;
+    const y = (clientY - r.top) * dpr;
+    const c = Math.floor((x - boardRect.x) / boardRect.cell);
+    const row = Math.floor((y - boardRect.y) / boardRect.cell);
+    if (row < 0 || row >= N || c < 0 || c >= N) return null;
+    return [row, c];
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (busy || gameOver || !overlay.classList.contains("hidden")) return;
+    const hit = cellAt(e.clientX, e.clientY);
+    if (!hit) { selected = null; return; }
+    dragStart = { row: hit[0], col: hit[1], x: e.clientX, y: e.clientY };
+
+    if (selected) {
+      const [sr, sc] = selected;
+      if (sr === hit[0] && sc === hit[1]) {
+        selected = null;
+      } else if (Math.abs(sr - hit[0]) + Math.abs(sc - hit[1]) === 1) {
+        trySwap(sr, sc, hit[0], hit[1]);
+        dragStart = null;
+      } else {
+        selected = hit;
+        sfxSelect();
+      }
+    } else {
+      selected = hit;
+      sfxSelect();
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!dragStart || busy || gameOver) return;
+    const dx = e.clientX - dragStart.x;
+    const dy = e.clientY - dragStart.y;
+    if (Math.hypot(dx, dy) < 18) return;
+    let nr = dragStart.row, nc = dragStart.col;
+    if (Math.abs(dx) > Math.abs(dy)) nc += dx > 0 ? 1 : -1;
+    else nr += dy > 0 ? 1 : -1;
+    const sr = dragStart.row, sc = dragStart.col;
+    dragStart = null;
+    if (nr >= 0 && nr < N && nc >= 0 && nc < N) {
+      trySwap(sr, sc, nr, nc);
+    }
+  });
+  window.addEventListener("pointerup", () => { dragStart = null; });
+
+  document.getElementById("hintBtn").addEventListener("click", () => {
+    if (busy || gameOver) return;
+    hintPair = findValidMove();
+    if (hintPair) sfxSelect();
+  });
+  document.getElementById("muteBtn").addEventListener("click", (e) => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? "Sound Off" : "Sound On";
+  });
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    ovTitle.textContent = "STARPOP";
+    ovSub.textContent = "Click or drag adjacent gems to match 3 or more! Match 4 for a Star Blaster, or 5 for a Rainbow Nova.";
+    overlay.classList.remove("hidden");
+  });
+  document.getElementById("play30Btn").addEventListener("click", () => startGame(false));
+  document.getElementById("playZenBtn").addEventListener("click", () => startGame(true));
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "h" || e.key === "H") document.getElementById("hintBtn").click();
+  });
+
+  // Draw distinct geometric gem shapes (colorblind-friendly!)
+  function drawGem(cx, cy, rad, gem, time) {
+    const meta = GEMS[gem.type];
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (gem.power === "nova") {
+      const grad = ctx.createLinearGradient(-rad, -rad, rad, rad);
+      grad.addColorStop(0, "#ff5c8a");
+      grad.addColorStop(0.25, "#ffd24a");
+      grad.addColorStop(0.5, "#5ee08a");
+      grad.addColorStop(0.75, "#5cecff");
+      grad.addColorStop(1, "#a78bfa");
+      ctx.fillStyle = grad;
+      ctx.shadowColor = "#ffffff";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? rad * 1.05 : rad * 0.48;
+        const a = (i * Math.PI) / 5 + time * 1.4;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    ctx.fillStyle = meta.color;
+    ctx.shadowColor = meta.color;
+    ctx.shadowBlur = gem.power ? 15 : 8;
+    ctx.beginPath();
+
+    if (meta.shape === "circle") {
+      ctx.arc(0, 0, rad * 0.86, 0, Math.PI * 2);
+    } else if (meta.shape === "diamond") {
+      ctx.moveTo(0, -rad);
+      ctx.lineTo(rad * 0.85, 0);
+      ctx.lineTo(0, rad);
+      ctx.lineTo(-rad * 0.85, 0);
+    } else if (meta.shape === "triangle") {
+      ctx.moveTo(0, -rad * 0.92);
+      ctx.lineTo(rad * 0.9, rad * 0.78);
+      ctx.lineTo(-rad * 0.9, rad * 0.78);
+    } else if (meta.shape === "hex") {
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3 - Math.PI / 6;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad * 0.92, Math.sin(a) * rad * 0.92);
+        else ctx.lineTo(Math.cos(a) * rad * 0.92, Math.sin(a) * rad * 0.92);
+      }
+    } else if (meta.shape === "star") {
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? rad * 1.0 : rad * 0.48;
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+    } else {
+      // Heart-like rounded badge
+      ctx.moveTo(0, rad * 0.86);
+      ctx.bezierCurveTo(-rad * 1.15, rad * 0.2, -rad * 0.95, -rad * 0.95, 0, -rad * 0.35);
+      ctx.bezierCurveTo(rad * 0.95, -rad * 0.95, rad * 1.15, rad * 0.2, 0, rad * 0.86);
+    }
+
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner specular shine
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,0.34)";
+    ctx.beginPath();
+    ctx.arc(-rad * 0.24, -rad * 0.24, rad * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Blaster ring indicator
+    if (gem.power === "blaster") {
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = Math.max(2, rad * 0.12);
+      ctx.beginPath();
+      ctx.arc(0, 0, rad * 0.56, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  let lastT = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.033, (now - lastT) / 1000);
+    lastT = now;
+    const tSec = now / 1000;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Grid backdrop
+    ctx.fillStyle = "rgba(8, 11, 28, 0.72)";
+    ctx.strokeStyle = "rgba(167, 139, 250, 0.3)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(boardRect.x - 6, boardRect.y - 6, boardRect.size + 12, boardRect.size + 12, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    const cSize = boardRect.cell;
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const x = boardRect.x + c * cSize;
+        const y = boardRect.y + r * cSize;
+        ctx.fillStyle = (r + c) % 2 === 0 ? "rgba(255,255,255,0.035)" : "rgba(255,255,255,0.015)";
+        ctx.fillRect(x + 1, y + 1, cSize - 2, cSize - 2);
+
+        const isSel = selected && selected[0] === r && selected[1] === c;
+        const isHint = hintPair && ((hintPair[0][0] === r && hintPair[0][1] === c) || (hintPair[1][0] === r && hintPair[1][1] === c));
+
+        if (isSel || isHint) {
+          ctx.strokeStyle = isSel ? "#ffffff" : "#ffd24a";
+          ctx.lineWidth = Math.max(2.5, cSize * 0.06);
+          ctx.strokeRect(x + 3, y + 3, cSize - 6, cSize - 6);
+        }
+
+        const g = board[r]?.[c];
+        if (g) {
+          g.yOff *= Math.pow(0.001, dt);
+          if (Math.abs(g.yOff) < 0.5) g.yOff = 0;
+          drawGem(x + cSize / 2, y + cSize / 2 + g.yOff, cSize * 0.34, g, tSec);
+        }
+      }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    requestAnimationFrame(frame);
+  }
+
+  initBoard();
+  syncHud();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

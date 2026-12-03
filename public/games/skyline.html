@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SKYLINE RUN — Flight Simulator</title>
+<style>
+  :root{
+    --cyan:#5ee7ff; --amber:#ffb347; --red:#ff5a5a; --green:#5ce68d;
+    --panel:rgba(6,13,22,.62); --line:rgba(120,200,255,.22);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#05080d;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    color:#dbe9f5;-webkit-font-smoothing:antialiased;
+    touch-action:none}
+  #c{display:block;position:fixed;inset:0}
+
+  .hud{position:fixed;inset:0;pointer-events:none;user-select:none;
+       letter-spacing:.06em;font-size:12px}
+
+  .panel{background:var(--panel);border:1px solid var(--line);
+         border-radius:10px;backdrop-filter:blur(6px);
+         -webkit-backdrop-filter:blur(6px)}
+
+  /* top left gauges */
+  #gauges{position:absolute;top:16px;left:16px;padding:12px 14px;min-width:186px}
+  .g{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:2px 0}
+  .g .k{color:#7f9bb0;font-size:10px;letter-spacing:.14em}
+  .g .v{font-variant-numeric:tabular-nums;font-size:16px;font-weight:600;color:#eaf6ff}
+  .g .u{font-size:9px;color:#5f7b8f;margin-left:2px}
+  .sep{height:1px;background:var(--line);margin:7px 0}
+
+  /* top right */
+  #right{position:absolute;top:16px;right:16px;padding:12px 14px;text-align:right;min-width:170px}
+  #right .k{color:#7f9bb0;font-size:10px;letter-spacing:.14em}
+  #right .v{font-variant-numeric:tabular-nums;font-size:16px;font-weight:600;color:#eaf6ff}
+
+  /* bottom progress */
+  #track{position:absolute;left:50%;transform:translateX(-50%);bottom:22px;
+         width:min(680px,84vw);padding:11px 16px 12px}
+  #track .row{display:flex;justify-content:space-between;font-size:9px;
+              letter-spacing:.16em;color:#7f9bb0;margin-bottom:7px}
+  #bar{position:relative;height:7px;border-radius:4px;
+       background:linear-gradient(90deg,rgba(94,231,255,.13),rgba(255,179,71,.13));
+       border:1px solid rgba(120,200,255,.16)}
+  #fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;
+        background:linear-gradient(90deg,#2b8fb0,#5ee7ff);width:0%;
+        box-shadow:0 0 12px rgba(94,231,255,.55);transition:width .08s linear}
+  #marker{position:absolute;top:-4px;left:0%;width:2px;height:15px;background:#fff;
+          box-shadow:0 0 10px #5ee7ff;transform:translateX(-1px)}
+  .flag{position:absolute;top:-3px;width:10px;height:11px;border-radius:2px}
+  .flag.s{left:-4px;background:#5ce68d;box-shadow:0 0 8px rgba(92,230,141,.7)}
+  .flag.e{right:-4px;background:#ffb347;box-shadow:0 0 8px rgba(255,179,71,.8)}
+
+  /* center message */
+  #msg{position:absolute;left:50%;top:15%;transform:translateX(-50%);
+       font-size:13px;letter-spacing:.22em;color:var(--amber);
+       text-shadow:0 0 18px rgba(255,179,71,.5);opacity:0;transition:opacity .25s}
+  #msg.on{opacity:1}
+
+  /* attitude ladder */
+  #ladder{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+          width:190px;height:76px;opacity:.34}
+  #ladder div{position:absolute;left:0;right:0;height:1px;
+              background:linear-gradient(90deg,transparent,#8fd8ff,transparent)}
+  #ladder .h{top:50%;background:linear-gradient(90deg,transparent,#ffd08a,transparent)}
+  #ladder span{position:absolute;left:50%;top:calc(50% + 6px);transform:translateX(-50%);
+               font-size:9px;color:#8fb8cf;letter-spacing:.2em}
+
+  /* overlay */
+  #ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+      background:radial-gradient(ellipse at 50% 45%,rgba(4,10,18,.72),rgba(3,6,11,.94));
+      backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+      padding:20px;z-index:20;transition:opacity .3s}
+  #ov.hide{opacity:0;pointer-events:none}
+  .card{width:min(560px,94vw);text-align:center;
+        background:linear-gradient(180deg,rgba(10,20,32,.94),rgba(6,12,20,.96));
+        border:1px solid rgba(120,200,255,.24);border-radius:16px;
+        padding:30px 26px 26px;box-shadow:0 30px 90px rgba(0,0,0,.7),
+        inset 0 1px 0 rgba(255,255,255,.05)}
+  .card h1{font-size:clamp(24px,6vw,38px);letter-spacing:.16em;font-weight:700;
+           background:linear-gradient(180deg,#eaf9ff,#5ee7ff);
+           -webkit-background-clip:text;background-clip:text;color:transparent;
+           text-shadow:0 0 40px rgba(94,231,255,.25)}
+  .card h2{font-size:clamp(20px,5vw,30px);letter-spacing:.14em;margin-bottom:8px}
+  .card .sub{color:#89a7bc;font-size:12px;line-height:1.7;margin-top:10px;letter-spacing:.05em}
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:20px 0 6px;text-align:left}
+  .keyrow{display:flex;align-items:center;gap:9px;font-size:11px;color:#a9c3d4;
+          background:rgba(255,255,255,.03);border:1px solid rgba(120,200,255,.1);
+          border-radius:8px;padding:8px 10px}
+  kbd{display:inline-flex;align-items:center;justify-content:center;
+      min-width:26px;height:24px;padding:0 6px;border-radius:6px;font-size:12px;
+      background:linear-gradient(180deg,#1c2c3d,#101b27);color:#cfe8f7;
+      border:1px solid rgba(120,200,255,.28);border-bottom-width:2px;
+      font-family:inherit;flex:0 0 auto}
+  button{margin-top:20px;padding:13px 34px;border-radius:10px;cursor:pointer;
+         font-family:inherit;font-size:13px;letter-spacing:.2em;font-weight:700;
+         color:#04141c;border:none;
+         background:linear-gradient(180deg,#8df0ff,#3fc6e6);
+         box-shadow:0 8px 26px rgba(94,231,255,.32);transition:transform .12s,filter .12s}
+  button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+  button:active{transform:translateY(1px)}
+  .stats{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .stat{background:rgba(255,255,255,.04);border:1px solid rgba(120,200,255,.13);
+        border-radius:9px;padding:9px 16px;min-width:96px}
+  .stat b{display:block;font-size:18px;color:#eaf6ff;font-variant-numeric:tabular-nums}
+  .stat span{font-size:9px;letter-spacing:.16em;color:#7f9bb0}
+  .win h2{color:#5ce68d;text-shadow:0 0 30px rgba(92,230,141,.4)}
+  .lose h2{color:#ff5a5a;text-shadow:0 0 30px rgba(255,90,90,.4)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <div id="gauges" class="panel">
+    <div class="g"><span class="k">ALTITUDE</span><span><span class="v" id="g-alt">0</span><span class="u">FT</span></span></div>
+    <div class="g"><span class="k">AIRSPEED</span><span><span class="v" id="g-spd">0</span><span class="u">KTS</span></span></div>
+    <div class="g"><span class="k">VERT SPD</span><span><span class="v" id="g-vs">0</span><span class="u">FPM</span></span></div>
+    <div class="sep"></div>
+    <div class="g"><span class="k">MODE</span><span class="v" id="g-mode" style="font-size:11px;letter-spacing:.14em">TAKEOFF</span></div>
+  </div>
+
+  <div id="right" class="panel">
+    <div class="k">DIST TO RUNWAY</div>
+    <div class="v" id="g-dist">0.0 <span style="font-size:9px;color:#5f7b8f">NM</span></div>
+    <div style="height:9px"></div>
+    <div class="k">FLIGHT TIME</div>
+    <div class="v" id="g-time">00:00</div>
+    <div style="height:9px"></div>
+    <div class="k">GATES</div>
+    <div class="v" id="g-score">0/0</div>
+  </div>
+
+  <div id="ladder">
+    <div style="top:16%"></div><div style="top:33%"></div><div class="h"></div>
+    <div style="top:67%"></div><div style="top:84%"></div>
+    <span id="hdg">HDG 000</span>
+  </div>
+
+  <div id="msg"></div>
+
+  <div id="track" class="panel">
+    <div class="row"><span>TAKEOFF</span><span id="lap">RUNWAY 27 → 09</span><span>LANDING</span></div>
+    <div id="bar">
+      <div id="fill"></div>
+      <div id="marker"></div>
+      <div class="flag s"></div><div class="flag e"></div>
+    </div>
+  </div>
+</div>
+
+<div id="ov">
+  <div class="card" id="card">
+    <h1>SKYLINE RUN</h1>
+    <p class="sub">Fly the corridor. Thread the gates.<br>Land it on the strip at the far end.</p>
+    <div class="keys" id="keysBox">
+      <div class="keyrow"><kbd>↑</kbd><span>Climb</span></div>
+      <div class="keyrow"><kbd>SPACE</kbd><span>Hold altitude</span></div>
+      <div class="keyrow"><kbd>←</kbd><span>Bank left</span></div>
+      <div class="keyrow"><kbd>→</kbd><span>Bank right</span></div>
+    </div>
+    <p class="sub" style="font-size:11px;color:#6f8a9d">Release <kbd style="height:18px;min-width:44px;font-size:10px">SPACE</kbd> to sink — that's how you get down.</p>
+    <button id="btn">START FLIGHT</button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ══════════════════ canvas ══════════════════ */
+var cvs = document.getElementById('c');
+var ctx = cvs.getContext('2d', {alpha:false});
+var W = 1, H = 1, DPR = 1, skyGrad = null;
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(320, window.innerWidth);
+  H = Math.max(240, window.innerHeight);
+  cvs.width = Math.round(W * DPR);
+  cvs.height = Math.round(H * DPR);
+  cvs.style.width = W + 'px';
+  cvs.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  skyGrad.addColorStop(0.00, '#04101c');
+  skyGrad.addColorStop(0.28, '#0f3a52');
+  skyGrad.addColorStop(0.50, '#2a6a8e');
+  skyGrad.addColorStop(0.64, '#75a8ba');
+  skyGrad.addColorStop(0.78, '#bcd2d2');
+  skyGrad.addColorStop(1.00, '#dfe8e2');
+}
+window.addEventListener('resize', resize);
+
+/* ══════════════════ math ══════════════════ */
+var TAU = Math.PI * 2;
+function clamp(v,a,b){ return v < a ? a : (v > b ? b : v); }
+function lerp(a,b,t){ return a + (b - a) * t; }
+function damp(a,b,rate,dt){ return lerp(a, b, 1 - Math.exp(-rate * dt)); }
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* ══════════════════ world constants ══════════════════ */
+var START_Z = -450, START_LEN = 1400;
+var DEST_Z  = 5400, DEST_LEN  = 1900;
+var RW_HALF = 34;
+var MAX_ALT = 800;
+
+/* ══════════════════ geometry build ══════════════════ */
+var towers = [], props = [], rings = [];
+
+function buildWorld(){
+  var rnd = mulberry32(20260419);
+  towers = []; props = []; rings = [];
+
+  // ---- towers (collidable) ----
+  for (var i = 0; i < 26; i++){
+    var side = rnd() < 0.5 ? -1 : 1;
+    towers.push({
+      x: side * (200 + rnd() * 330),
+      z: 400 + rnd() * 4600,
+      w: 26 + rnd() * 26,
+      h: 90 + rnd() * 200
+    });
+  }
+
+  // ---- ground props: trees & blocks ----
+  for (var j = 0; j < 220; j++){
+    var jside = rnd() < 0.5 ? -1 : 1;
+    var px = jside * (185 + rnd() * rnd() * 1500);
+    var pz = -900 + rnd() * 8200;
+    var kind = rnd() < 0.72 ? 'tree' : 'block';
+    props.push({
+      x: px, z: pz,
+      w: kind === 'tree' ? 14 + rnd() * 14 : 30 + rnd() * 60,
+      h: kind === 'tree' ? 40 + rnd() * 55 : 26 + rnd() * 90,
+      kind: kind,
+      tone: rnd()
+    });
+  }
+
+  // ---- gates ----
+  for (var k = 0; k < 8; k++){
+    rings.push({
+      x: Math.sin(k * 1.31) * 165,
+      y: 145 + Math.sin(k * 0.82) * 72,
+      z: 720 + k * 590,
+      r: 30,
+      passed: false
+    });
+  }
+}
+buildWorld();
+
+/* ══════════════════ plane state ══════════════════ */
+var P = {
+  x: 0, y: 0, z: -210,
+  heading: 0, pitch: 0, roll: 0,
+  speed: 0, vy: 0,
+  grounded: true, alive: true, liftT: 0
+};
+
+var game = {
+  state: 'title',
+  t: 0, time: 0,
+  gates: 0, total: 8,
+  crash: '',
+  camPos: [0, 20, -260],
+  hype: 0
+};
+
+function resetGame(){
+  P.x = 0; P.y = 0; P.z = -210;
+  P.heading = 0; P.pitch = 0; P.roll = 0;
+  P.speed = 0; P.vy = 0;
+  P.grounded = true; P.alive = true; P.liftT = 0;
+  game.time = 0; game.gates = 0; game.crash = '';
+  game.camPos = [0, 20, -260];
+  for (var i = 0; i < rings.length; i++) rings[i].passed = false;
+  hideOverlay();
+  game.state = 'playing';
+  flashMessage('PRESS ↑ TO LIFT OFF');
+}
+
+/* ══════════════════ camera ══════════════════ */
+var cam = { pos:[0,0,0], d:[0,0,1], r:[1,0,0], u:[0,1,0], fov: 62*Math.PI/180, focal: 600 };
+
+function setupCamera(dt){
+  var fx = Math.sin(P.heading), fz = Math.cos(P.heading);
+  var dist = 46, hgt = 15;
+
+  var want = [P.x - fx * dist, P.y + hgt, P.z - fz * dist];
+  var k = 1 - Math.exp(-9 * dt);
+  cam.pos[0] = lerp(cam.pos[0], want[0], k);
+  cam.pos[1] = lerp(cam.pos[1], want[1], k);
+  cam.pos[2] = lerp(cam.pos[2], want[2], k);
+  if (!isFinite(cam.pos[0])) cam.pos = want.slice();
+
+  // look target
+  var tx = P.x + fx * 58, ty = P.y + 3 + clamp(P.vy * 0.12, -9, 9), tz = P.z + fz * 58;
+  var dx = tx - cam.pos[0], dy = ty - cam.pos[1], dz = tz - cam.pos[2];
+  var dl = Math.hypot(dx, dy, dz) || 1;
+  dx /= dl; dy /= dl; dz /= dl;
+  cam.d[0] = dx; cam.d[1] = dy; cam.d[2] = dz;
+
+  // right = up × forward
+  var rx = 1 * dz - 0 * dy, ry = 0 * dx - 0 * dz, rz = 0 * dy - 1 * dx;
+  var rl = Math.hypot(rx, ry, rz) || 1;
+  cam.r[0] = rx / rl; cam.r[1] = ry / rl; cam.r[2] = rz / rl;
+
+  // up = forward × right
+  cam.u[0] = cam.d[1] * cam.r[2] - cam.d[2] * cam.r[1];
+  cam.u[1] = cam.d[2] * cam.r[0] - cam.d[0] * cam.r[2];
+  cam.u[2] = cam.d[0] * cam.r[1] - cam.d[1] * cam.r[0];
+
+  cam.focal = (H / 2) / Math.tan(cam.fov / 2);
+}
+
+function toView(p){
+  var rx = p[0] - cam.pos[0], ry = p[1] - cam.pos[1], rz = p[2] - cam.pos[2];
+  return [
+    rx * cam.r[0] + ry * cam.r[1] + rz * cam.r[2],
+    rx * cam.u[0] + ry * cam.u[1] + rz * cam.u[2],
+    rx * cam.d[0] + ry * cam.d[1] + rz * cam.d[2]
+  ];
+}
+function toScreen(v){
+  var k = cam.focal / v[2];
+  return [W / 2 + v[0] * k, H / 2 - v[1] * k];
+}
+
+/* ══════════════════ primitives ══════════════════ */
+var NEAR = 1.0;
+
+function clipNear(vp){
+  var out = [], n = vp.length;
+  for (var i = 0; i < n; i++){
+    var a = vp[i], b = vp[(i + 1) % n];
+    var ain = a[2] >= NEAR, bin = b[2] >= NEAR;
+    if (ain) out.push(a);
+    if (ain !== bin){
+      var t = (NEAR - a[2]) / (b[2] - a[2]);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, NEAR]);
+    }
+  }
+  return out;
+}
+
+function poly(worldPts, fill, stroke){
+  var vp = [], i;
+  for (i = 0; i < worldPts.length; i++) vp.push(toView(worldPts[i]));
+  var cp = clipNear(vp);
+  if (cp.length < 3) return;
+  ctx.beginPath();
+  for (i = 0; i < cp.length; i++){
+    var s = toScreen(cp[i]);
+    if (i === 0) ctx.moveTo(s[0], s[1]); else ctx.lineTo(s[0], s[1]);
+  }
+  ctx.closePath();
+  if (fill){ ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+}
+
+function line3(a, b, color, width){
+  var va = toView(a), vb = toView(b);
+  if (va[2] < NEAR && vb[2] < NEAR) return;
+  if (va[2] < NEAR){
+    var t1 = (NEAR - va[2]) / (vb[2] - va[2]);
+    va = [va[0] + (vb[0] - va[0]) * t1, va[1] + (vb[1] - va[1]) * t1, NEAR];
+  } else if (vb[2] < NEAR){
+    var t2 = (NEAR - vb[2]) / (va[2] - vb[2]);
+    vb = [vb[0] + (va[0] - vb[0]) * t2, vb[1] + (va[1] - vb[1]) * t2, NEAR];
+  }
+  var s1 = toScreen(va), s2 = toScreen(vb);
+  if (!isFinite(s1[0]) || !isFinite(s2[0])) return;
+  ctx.beginPath(); ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]);
+  ctx.strokeStyle = color; ctx.lineWidth = width || 1; ctx.stroke();
+}
+
+/* ══════════════════ scene drawing ══════════════════ */
+function horizonY(){
+  var fx = cam.d[0], fz = cam.d[2];
+  var l = Math.hypot(fx, fz);
+  if (l < 0.0001) return H * 0.35;
+  fx /= l; fz /= l;
+  var vy = fx * cam.u[0] + fz * cam.u[2];
+  var vz = fx * cam.d[0] + fz * cam.d[2];
+  if (vz <= 0.0005) return H * 0.35;
+  return H / 2 - (vy / vz) * cam.focal;
+}
+
+function drawSky(){
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawGround(){
+  var S = 30000, F = 44000;
+  poly([[-S, 0, -S], [S, 0, -S], [S, 0, F], [-S, 0, F]], '#1d2a1c');
+}
+
+function drawGrid(){
+  var step = 600;
+  var px = Math.round(P.x / step) * step;
+  var pz = Math.round(P.z / step) * step;
+  var i, c1 = 'rgba(130,215,180,0.17)', c2 = 'rgba(130,215,180,0.09)';
+
+  var zStart = pz - 6000, zEnd = pz + 19000;
+  var xStart = px - 7000, xEnd = px + 7000;
+  var EX = 20000, EZ = 38000;
+
+  for (i = zStart; i <= zEnd; i += step){
+    line3([px - EX, 0, i], [px + EX, 0, i], c1, 1);
+  }
+  for (i = xStart; i <= xEnd; i += step){
+    line3([i, 0, pz - 9000], [i, 0, pz + EZ], c2, 1);
+  }
+}
+
+function drawFog(){
+  var hy = horizonY();
+  if (!isFinite(hy)) return;
+  hy = clamp(hy, -400, H + 400);
+  var g = ctx.createLinearGradient(0, hy - 14, 0, hy + 170);
+  g.addColorStop(0, 'rgba(150,185,200,0)');
+  g.addColorStop(0.13, 'rgba(152,186,199,0.46)');
+  g.addColorStop(0.5, 'rgba(152,186,199,0.16)');
+  g.addColorStop(1, 'rgba(152,186,199,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, hy - 14, W, 190);
+}
+
+function drawBeacon(x, z, hue){
+  var pulse = 0.65 + 0.35 * Math.sin(game.t * 3.4);
+  ctx.save();
+  ctx.shadowColor = hue;
+  ctx.shadowBlur = 18 * pulse;
+  line3([x, 0, z], [x, 170, z], hue, 3);
+  var tv = toView([x, 170, z]);
+  if (tv[2] > NEAR){
+    var s = toScreen(tv);
+    ctx.fillStyle = hue;
+    ctx.beginPath();
+    ctx.arc(s[0], s[1], 4.5 * pulse + 1.5, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawRunway(z0, z1){
+  var y = 0.08;
+  poly([[-RW_HALF, y, z0], [RW_HALF, y, z0], [RW_HALF, y, z1], [-RW_HALF, y, z1]],
+       '#33383d', 'rgba(190,220,235,0.22)');
+
+  // shoulders
+  poly([[-RW_HALF - 9, y, z0], [-RW_HALF, y, z0], [-RW_HALF, y, z1], [-RW_HALF - 9, y, z1]], '#26302a');
+  poly([[RW_HALF, y, z0], [RW_HALF + 9, y, z0], [RW_HALF + 9, y, z1], [RW_HALF, y, z1]], '#26302a');
+
+  var z;
+  for (z = z0 + 70; z < z1 - 90; z += 95){
+    poly([[-2.6, y + 0.02, z], [2.6, y + 0.02, z], [2.6, y + 0.02, z + 48], [-2.6, y + 0.02, z + 48]],
+         'rgba(242,240,224,0.82)');
+  }
+  poly([[-RW_HALF + 5, y + 0.02, z0], [-RW_HALF + 7, y + 0.02, z0], [-RW_HALF + 7, y + 0.02, z1], [-RW_HALF + 5, y + 0.02, z1]], 'rgba(225,225,205,0.62)');
+  poly([[RW_HALF - 7, y + 0.02, z0], [RW_HALF - 5, y + 0.02, z0], [RW_HALF - 5, y + 0.02, z1], [RW_HALF - 7, y + 0.02, z1]], 'rgba(225,225,205,0.62)');
+
+  for (var i = -3; i <= 3; i++){
+    if (i === 0) continue;
+    var cx = i * 9.2;
+    poly([[cx - 3, y + 0.02, z0 + 4], [cx + 3, y + 0.02, z0 + 4], [cx + 3, y + 0.02, z0 + 46], [cx - 3, y + 0.02, z0 + 46]], 'rgba(242,240,224,0.85)');
+  }
+}
+
+function drawShadow(){
+  var alt = P.y;
+  if (alt > 420) return;
+  var a = clamp(1 - alt / 420, 0, 1) * 0.30;
+  var s = 13 + alt * 0.05;
+  var pts = [], i;
+  for (i = 0; i < 14; i++){
+    var ang = i / 14 * TAU;
+    pts.push([P.x + Math.cos(ang) * s * 1.25, 0.12, P.z + Math.sin(ang) * s * 0.5]);
+  }
+  poly(pts, 'rgba(0,0,0,' + a.toFixed(3) + ')');
+}
+
+/* ---- plane mesh ---- */
+var BODY = [231,238,247], WING = [186,200,216], DARK = [126,140,155],
+    RED = [232,72,72], GLASS = [44,76,102];
+
+var planeFaces = (function(){
+  var faces = [];
+  function sec(z, rw, rh, yo){ yo = yo || 0;
+    return [[rw, yo + rh, z], [-rw, yo + rh, z], [-rw, yo - rh, z], [rw, yo - rh, z]];
+  }
+  var tail = sec(-6.6, 1.45, 1.25);
+  var mid  = sec(4.4, 1.25, 1.15);
+  var nose = [0, 0.15, 9.6];
+  var back = [0, 0.25, -7.6];
+  var i;
+
+  for (i = 0; i < 4; i++){
+    faces.push({ p: [mid[i], mid[(i+1)%4], tail[(i+1)%4], tail[i]], c: BODY });
+  }
+  for (i = 0; i < 4; i++){
+    faces.push({ p: [mid[i], mid[(i+1)%4], nose], c: (i === 3 ? GLASS : BODY) });
+  }
+  for (i = 0; i < 4; i++){
+    faces.push({ p: [tail[i], tail[(i+1)%4], back], c: DARK });
+  }
+
+  // wings
+  faces.push({ p: [[-1.35,0,3.2],[-13.5,0,-1.2],[-13.5,0,-4.0],[-1.35,0,-2.2]], c: WING });
+  faces.push({ p: [[ 1.35,0,3.2],[ 13.5,0,-1.2],[ 13.5,0,-4.0],[ 1.35,0,-2.2]], c: WING });
+  // wingtip accents
+  faces.push({ p: [[-13.5,0,-1.2],[-13.5,0,-4.0],[-12.0,0,-3.9],[-12.0,0,-1.5]], c: RED });
+  faces.push({ p: [[ 13.5,0,-1.2],[ 13.5,0,-4.0],[ 12.0,0,-3.9],[ 12.0,0,-1.5]], c: RED });
+
+  // horizontal stabilisers
+  faces.push({ p: [[-0.9,0.5,-5.4],[-5.2,0.5,-7.3],[-5.2,0.5,-8.3],[-0.9,0.5,-7.2]], c: WING });
+  faces.push({ p: [[ 0.9,0.5,-5.4],[ 5.2,0.5,-7.3],[ 5.2,0.5,-8.3],[ 0.9,0.5,-7.2]], c: WING });
+
+  // vertical fin (thin prism)
+  faces.push({ p: [[0.16,1.0,-4.6],[0.16,5.6,-7.6],[0.16,1.0,-7.9]], c: RED });
+  faces.push({ p: [[-0.16,1.0,-4.6],[-0.16,5.6,-7.6],[-0.16,1.0,-7.9]], c: DARK });
+  faces.push({ p: [[0.16,1.0,-4.6],[-0.16,1.0,-4.6],[-0.16,5.6,-7.6],[0.16,5.6,-7.6]], c: BODY });
+
+  // canopy
+  faces.push({ p: [[-0.85,1.12,3.6],[-0.85,1.5,0.4],[0.85,1.5,0.4],[0.85,1.12,3.6]], c: GLASS });
+
+  return faces;
+})();
+
+var LIGHT = (function(){
+  var x = 0.38, y = 0.86, z = 0.34;
+  var l = Math.hypot(x,y,z);
+  return [x/l, y/l, z/l];
+})();
+
+function planeXform(v){
+  var x = v[0], y = v[1], z = v[2];
+
+  var cr = Math.cos(P.roll), sr = Math.sin(P.roll);
+  var x1 = x * cr - y * sr, y1 = x * sr + y * cr, z1 = z;
+
+  var cp = Math.cos(P.pitch), sp = Math.sin(P.pitch);
+  var x2 = x1, y2 = y1 * cp + z1 * sp, z2 = -y1 * sp + z1 * cp;
+
+  var cy = Math.cos(P.heading), sy = Math.sin(P.heading);
+  var x3 = x2 * cy + z2 * sy, y3 = y2, z3 = -x2 * sy + z2 * cy;
+
+  return [P.x + x3, P.y + y3, P.z + z3];
+}
+
+function shade(c, k){
+  return 'rgb(' + Math.round(c[0]*k) + ',' + Math.round(c[1]*k) + ',' + Math.round(c[2]*k) + ')';
+}
+
+function drawPlane(){
+  var faces = [], i;
+  for (i = 0; i < planeFaces.length; i++){
+    var f = planeFaces[i];
+    var wp = [], sum = 0, n = f.p.length;
+    for (var j = 0; j < n; j++) wp.push(planeXform(f.p[j]));
+    var vp = [];
+    for (j = 0; j < n; j++){ vp.push(toView(wp[j])); sum += vp[j][2]; }
+    // world normal from first 3 points
+    var ux = wp[1][0]-wp[0][0], uy = wp[1][1]-wp[0][1], uz = wp[1][2]-wp[0][2];
+    var vx = wp[2][0]-wp[0][0], vy = wp[2][1]-wp[0][1], vz = wp[2][2]-wp[0][2];
+    var nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+    var nl = Math.hypot(nx,ny,nz) || 1;
+    var d = Math.abs((nx*LIGHT[0] + ny*LIGHT[1] + nz*LIGHT[2]) / nl);
+    faces.push({ vp: vp, depth: sum / n, color: shade(f.c, 0.52 + 0.58 * d) });
+  }
+  faces.sort(function(a,b){ return b.depth - a.depth; });
+  for (i = 0; i < faces.length; i++){
+    var cp = clipNear(faces[i].vp);
+    if (cp.length < 3) continue;
+    ctx.beginPath();
+    for (var k = 0; k < cp.length; k++){
+      var s = toScreen(cp[k]);
+      if (k === 0) ctx.moveTo(s[0], s[1]); else ctx.lineTo(s[0], s[1]);
+    }
+    ctx.closePath();
+    ctx.fillStyle = faces[i].color;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(10,20,30,0.35)';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  }
+}
+
+/* ---- world objects ---- */
+function drawBox(x, z, w, h, near, right, far, left, top){
+  var x0 = x - w/2, x1 = x + w/2, z0 = z - w/2, z1 = z + w/2;
+  poly([[x0,h,z0],[x1,h,z0],[x1,h,z1],[x0,h,z1]], top);
+  poly([[x0,h,z1],[x1,h,z1],[x1,0,z1],[x0,0,z1]], far);
+  poly([[x0,h,z0],[x0,h,z1],[x0,0,z1],[x0,0,z0]], left);
+  poly([[x1,h,z0],[x1,h,z1],[x1,0,z1],[x1,0,z0]], right);
+  poly([[x0,h,z0],[x1,h,z0],[x1,0,z0],[x0,0,z0]], near);
+}
+
+function drawTower(o){
+  // striped mast
+  var segs = 4, segH = o.h / segs;
+  for (var i = 0; i < segs; i++){
+    var y0 = i * segH;
+    var w = o.w * (1 - i * 0.11);
+    var col = (i % 2 === 0) ? '#d8dee4' : '#c8443f';
+    var x = o.x, z = o.z;
+    var x0 = x - w/2, x1 = x + w/2, z0 = z - w/2, z1 = z + w/2;
+    poly([[x0,y0,z1],[x1,y0,z1],[x1,y0+segH,z1],[x0,y0+segH,z1]], col);
+    poly([[x0,y0,z0],[x0,y0,z1],[x0,y0+segH,z1],[x0,y0+segH,z0]], '#a9b3bc');
+    poly([[x1,y0,z0],[x1,y0,z1],[x1,y0+segH,z1],[x1,y0+segH,z0]], '#8d98a3');
+  }
+  // beacon
+  var blink = (Math.sin(game.t * 6 + o.x) > 0.3);
+  var bx = o.x, bz = o.z;
+  poly([[bx-3,o.h,bz-3],[bx+3,o.h,bz-3],[bx+3,o.h+10,bz],[bx-3,o.h+10,bz]],
+       blink ? '#ff5a5a' : 'rgba(255,90,90,0.25)');
+}
+
+function drawProp(o){
+  if (o.kind === 'tree'){
+    var g1 = 'rgb(' + Math.round(30 + o.tone*22) + ',' + Math.round(74 + o.tone*36) + ',' + Math.round(38 + o.tone*20) + ')';
+    var g2 = 'rgb(' + Math.round(22 + o.tone*16) + ',' + Math.round(56 + o.tone*26) + ',' + Math.round(30 + o.tone*14) + ')';
+    var w = o.w/2, h = o.h;
+    poly([[o.x-w,0,o.z],[o.x+w,0,o.z],[o.x, h, o.z]], g2);
+    poly([[o.x,0,o.z-w],[o.x,0,o.z+w],[o.x, h, o.z]], g1);
+  } else {
+    drawBox(o.x, o.z, o.w, o.h,
+      'rgb(' + Math.round(56+o.tone*30) + ',' + Math.round(64+o.tone*26) + ',' + Math.round(70+o.tone*22) + ')',
+      'rgb(' + Math.round(38+o.tone*22) + ',' + Math.round(46+o.tone*20) + ',' + Math.round(52+o.tone*18) + ')',
+      'rgb(' + Math.round(48+o.tone*26) + ',' + Math.round(56+o.tone*22) + ',' + Math.round(62+o.tone*20) + ')',
+      'rgb(' + Math.round(30+o.tone*18) + ',' + Math.round(38+o.tone*16) + ',' + Math.round(44+o.tone*14) + ')',
+      'rgb(' + Math.round(70+o.tone*30) + ',' + Math.round(78+o.tone*26) + ',' + Math.round(84+o.tone*22) + ')');
+  }
+}
+
+function drawRing(r){
+  var N = 30, i;
+  var R = r.r, IR = r.r * 0.78;
+  var outer = [], inner = [], all = [];
+  var wob = Math.sin(game.t * 2.2 + r.z * 0.004) * 0.06;
+  for (i = 0; i < N; i++){
+    var a = i / N * TAU;
+    outer.push([r.x + Math.cos(a) * R, r.y + Math.sin(a) * R, r.z]);
+    inner.push([r.x + Math.cos(a) * IR, r.y + Math.sin(a) * IR, r.z]);
+  }
+  all = outer.concat(inner.reverse());
+
+  var vp = [], sum = 0;
+  for (i = 0; i < all.length; i++){ var v = toView(all[i]); vp.push(v); sum += v[2]; }
+  var depth = sum / all.length;
+  if (depth < NEAR) return;
+
+  var cp = clipNear(vp);
+  if (cp.length < 3) return;
+
+  var passed = r.passed;
+  var col = passed ? 'rgba(92,230,141,' : 'rgba(255,179,71,';
+
+  ctx.beginPath();
+  for (i = 0; i < cp.length; i++){
+    var s = toScreen(cp[i]);
+    if (i === 0) ctx.moveTo(s[0], s[1]); else ctx.lineTo(s[0], s[1]);
+  }
+  ctx.closePath();
+  ctx.fillStyle = col + (0.10 + 0.02 * Math.sin(game.t * 3)) + ')';
+  ctx.fill();
+
+  ctx.beginPath();
+  for (i = 0; i <= N; i++){
+    var p0 = toView(outer[i % N]), p1 = toView(outer[(i+1) % N]);
+    if (p0[2] < NEAR || p1[2] < NEAR) continue;
+    var q0 = toScreen(p0), q1 = toScreen(p1);
+    if (i === 0) ctx.moveTo(q0[0], q0[1]); else ctx.lineTo(q0[0], q0[1]);
+  }
+  ctx.strokeStyle = col + (passed ? 0.55 : 0.95) + ')';
+  ctx.lineWidth = 3;
+  ctx.shadowColor = passed ? 'rgba(92,230,141,.85)' : 'rgba(255,179,71,.9)';
+  ctx.shadowBlur = 16;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // corner pins
+  for (i = 0; i < 4; i++){
+    var aa = i / 4 * TAU + Math.PI / 4;
+    var pp = [r.x + Math.cos(aa) * (R + 3), r.y + Math.sin(aa) * (R + 3), r.z];
+    var vv = toView(pp);
+    if (vv[2] < NEAR) continue;
+    var ss = toScreen(vv);
+    ctx.fillStyle = col + '0.9)';
+    ctx.fillRect(ss[0] - 2, ss[1] - 2, 4, 4);
+  }
+}
+
+/* ══════════════════ render ══════════════════ */
+var drawList = [];
+
+function render(dt){
+  setupCamera(dt);
+  drawSky();
+  drawGround();
+  drawGrid();
+
+  drawRunway(START_Z, START_Z + START_LEN);
+  drawRunway(DEST_Z, DEST_Z + DEST_LEN);
+  drawBeacon(-RW_HALF - 26, DEST_Z, 'rgba(255,179,71,1)');
+  drawBeacon(RW_HALF + 26, DEST_Z, 'rgba(255,179,71,1)');
+  drawShadow();
+  drawFog();
+
+  // collect everything with depth
+  drawList.length = 0;
+  var i, o, d;
+
+  for (i = 0; i < props.length; i++){
+    o = props[i];
+    d = (o.x - cam.pos[0]) * cam.d[0] + (o.z - cam.pos[2]) * cam.d[2];
+    if (d < 30 || d > 5200) continue;
+    drawList.push({ d: d + 9000, f: drawProp, o: o });
+  }
+  for (i = 0; i < towers.length; i++){
+    o = towers[i];
+    d = (o.x - cam.pos[0]) * cam.d[0] + (o.z - cam.pos[2]) * cam.d[2];
+    if (d < 20 || d > 6500) continue;
+    drawList.push({ d: d + 9000, f: drawTower, o: o });
+  }
+  for (i = 0; i < rings.length; i++){
+    o = rings[i];
+    d = (o.z - cam.pos[2]) * cam.d[2] + (o.y - cam.pos[1]) * cam.d[1];
+    if (d < 20 || d > 6500) continue;
+    drawList.push({ d: d + 9000, f: drawRing, o: o });
+  }
+
+  drawList.sort(function(a, b){ return b.d - a.d; });
+  for (i = 0; i < drawList.length; i++) drawList[i].f(drawList[i].o);
+
+  // plane last (it's the closest thing)
+  drawPlane();
+
+  updateHud();
+}
+
+/* ══════════════════ physics ══════════════════ */
+var keys = Object.create(null);
+
+function update(dt){
+  game.time += dt;
+
+  var up    = !!keys['ArrowUp'];
+  var hold  = !!keys[' '];
+  var left  = !!keys['ArrowLeft'];
+  var right = !!keys['ArrowRight'];
+
+  /* ---- heading ---- */
+  var turn = (right ? 1 : 0) - (left ? 1 : 0);
+  var turnRate = 1.30;
+  P.heading += turn * turnRate * dt;
+  if (P.heading > Math.PI) P.heading -= TAU;
+  if (P.heading < -Math.PI) P.heading += TAU;
+  P.roll = damp(P.roll, -turn * 0.58, 6.5, dt);
+
+  /* ---- speed ---- */
+  var targetSpeed;
+  if (P.grounded){
+    P.speed = Math.min(P.speed + 54 * dt, 112);
+    targetSpeed = P.speed;
+    // rotate: pull back on the stick, or run out of runway
+    if ((up && P.speed > 58) || P.z > START_Z + START_LEN - 90){
+      P.grounded = false;
+      P.liftT = game.t;
+      P.y = 1.6;
+      P.vy = up ? 32 : 22;
+      P.pitch = 0.2;
+      flashMessage('AIRBORNE');
+    }
+  } else {
+    targetSpeed = 118 - Math.max(0, P.vy) * 0.62 + Math.max(0, -P.vy) * 0.45;
+    targetSpeed = clamp(targetSpeed, 68, 172);
+    P.speed = damp(P.speed, targetSpeed, 2.4, dt);
+  }
+
+  /* ---- vertical ---- */
+  if (!P.grounded){
+    var targetVy;
+    if (up)         targetVy = 46;
+    else if (hold)  targetVy = 0;
+    else            targetVy = -30;
+
+    if (P.y > MAX_ALT && targetVy > 0) targetVy = 0;
+    // brief post-takeoff grace so you have a moment to react
+    if (!up && !hold && P.y < 34 && (game.t - P.liftT) < 2.6) targetVy = -9;
+
+    P.vy = damp(P.vy, targetVy, 3.6, dt);
+    P.y += P.vy * dt;
+    P.pitch = damp(P.pitch, clamp(P.vy / 62, -0.42, 0.42), 4.5, dt);
+  } else {
+    P.pitch = damp(P.pitch, 0.05, 4, dt);
+    P.y = 0;
+  }
+
+  /* ---- position ---- */
+  var prevZ = P.z;
+  P.z += Math.cos(P.heading) * P.speed * dt;
+  P.x += Math.sin(P.heading) * P.speed * dt;
+
+  /* ---- gates ---- */
+  for (var i = 0; i < rings.length; i++){
+    var r = rings[i];
+    if (r.passed) continue;
+    if (prevZ <= r.z && P.z > r.z){
+      var dx = P.x - r.x, dy = P.y - r.y;
+      if (Math.hypot(dx, dy) < r.r * 0.86){
+        r.passed = true;
+        game.gates++;
+        flashMessage('GATE ' + game.gates + ' / ' + game.total);
+      }
+    }
+  }
+
+  /* ---- collisions ---- */
+  if (!P.grounded){
+    // towers
+    for (var t = 0; t < towers.length; t++){
+      var tw = towers[t];
+      if (P.y < tw.h + 3 &&
+          Math.abs(P.x - tw.x) < tw.w / 2 + 3 &&
+          Math.abs(P.z - tw.z) < tw.w / 2 + 3){
+        return crash('YOU HIT A MAST');
+      }
+    }
+
+    // landing zone
+    var inZone = (P.z > DEST_Z - 55 && P.z < DEST_Z + DEST_LEN - 40 && Math.abs(P.x) < RW_HALF + 8);
+    if (inZone && P.y <= 2.4){
+      if (P.vy > -36 && P.speed < 168) return win();
+      return crash('TOO HARD / TOO FAST');
+    }
+
+    // ground
+    if (P.y <= 0) return crash('YOU FLEW INTO THE GROUND');
+
+    // overshoot
+    if (P.z > DEST_Z + DEST_LEN + 500) return crash('YOU FLEW PAST THE RUNWAY');
+  }
+}
+
+/* ══════════════════ state transitions ══════════════════ */
+function win(){
+  P.grounded = true;
+  P.y = 0;
+  P.vy = 0;
+  P.speed = 0;
+  game.state = 'won';
+  showEnd(true);
+}
+
+function crash(reason){
+  game.state = 'lost';
+  game.crash = reason || 'CRASHED';
+  P.alive = false;
+  showEnd(false);
+}
+
+/* ══════════════════ HUD ══════════════════ */
+var el = {
+  alt: document.getElementById('g-alt'),
+  spd: document.getElementById('g-spd'),
+  vs: document.getElementById('g-vs'),
+  mode: document.getElementById('g-mode'),
+  dist: document.getElementById('g-dist'),
+  time: document.getElementById('g-time'),
+  score: document.getElementById('g-score'),
+  fill: document.getElementById('fill'),
+  marker: document.getElementById('marker'),
+  hdg: document.getElementById('hdg'),
+  msg: document.getElementById('msg')
+};
+
+var msgTimer = 0;
+function flashMessage(txt){
+  if (!txt){ el.msg.classList.remove('on'); return; }
+  el.msg.textContent = txt;
+  el.msg.classList.add('on');
+  msgTimer = 1.6;
+}
+
+function fmtTime(s){
+  var m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+
+function updateHud(){
+  var altFt = Math.round(P.y * 4);
+  var spdKt = Math.round(P.speed * 1.35);
+  var vsFpm = Math.round(P.vy * 60 / 10) * 10;
+
+  el.alt.textContent = altFt;
+  el.spd.textContent = spdKt;
+  el.vs.textContent = (vsFpm > 0 ? '+' : '') + vsFpm;
+
+  var mode;
+  if (P.grounded) mode = P.speed > 58 ? 'PRESS ↑ TO LIFT' : 'TAXIING';
+  else mode = keys['ArrowUp'] ? 'CLIMBING' : (keys[' '] ? 'LEVEL HOLD' : 'DESCENDING');
+  el.mode.textContent = mode;
+  el.mode.style.color = P.grounded ? (P.speed > 58 ? '#5ce68d' : '#8fa8b8')
+    : (keys['ArrowUp'] ? '#5ce68d' : (keys[' '] ? '#5ee7ff' : '#ffb347'));
+
+  var remaining = Math.max(0, DEST_Z - P.z);
+  el.dist.innerHTML = (remaining / 1000).toFixed(2) + ' <span style="font-size:9px;color:#5f7b8f">NM</span>';
+  el.time.textContent = fmtTime(game.time);
+  el.score.textContent = game.gates + '/' + game.total;
+
+  var pct = clamp((P.z - START_Z) / (DEST_Z - START_Z), 0, 1) * 100;
+  el.fill.style.width = pct + '%';
+  el.marker.style.left = pct + '%';
+
+  var deg = ((P.heading * 180 / Math.PI) % 360 + 360) % 360;
+  el.hdg.textContent = 'HDG ' + String(Math.round(deg)).padStart(3, '0');
+
+  if (msgTimer > 0){
+    msgTimer -= 1 / 60;
+    if (msgTimer <= 0) el.msg.classList.remove('on');
+  }
+}
+
+/* ══════════════════ overlays ══════════════════ */
+var ov = document.getElementById('ov');
+var card = document.getElementById('card');
+
+function hideOverlay(){ ov.classList.add('hide'); }
+
+function showEnd(won){
+  setTimeout(function(){
+    var gates = game.gates;
+    var stats = '<div class="stats">' +
+      '<div class="stat"><b>' + fmtTime(game.time) + '</b><span>FLIGHT TIME</span></div>' +
+      '<div class="stat"><b>' + gates + '/' + game.total + '</b><span>GATES</span></div>' +
+      '<div class="stat"><b>' + Math.max(0, Math.round(P.y * 4)) + '</b><span>ALT AT END</span></div>' +
+      '</div>';
+    if (won){
+      card.className = 'card win';
+      card.innerHTML = '<h2>TOUCHDOWN</h2>' +
+        '<p class="sub">You put it down on the strip. Textbook.</p>' + stats +
+        '<button id="btn2">FLY AGAIN</button>';
+    } else {
+      card.className = 'card lose';
+      card.innerHTML = '<h2>FLIGHT LOST</h2>' +
+        '<p class="sub">' + game.crash + '</p>' + stats +
+        '<button id="btn2">TRY AGAIN</button>';
+    }
+    ov.classList.remove('hide');
+    document.getElementById('btn2').addEventListener('click', resetGame);
+  }, won ? 420 : 700);
+}
+
+document.getElementById('btn').addEventListener('click', resetGame);
+
+/* ══════════════════ input ══════════════════ */
+var BLOCKED = { ArrowUp:1, ArrowDown:1, ArrowLeft:1, ArrowRight:1, ' ':1, Spacebar:1 };
+
+window.addEventListener('keydown', function(e){
+  if (BLOCKED[e.key]) e.preventDefault();
+  keys[e.key] = true;
+  if (e.key === ' ' || e.key === 'Enter'){
+    if (game.state === 'title' || game.state === 'won' || game.state === 'lost'){
+      if (!ov.classList.contains('hide')) return resetGame();
+    }
+  }
+}, { passive: false });
+
+window.addEventListener('keyup', function(e){
+  keys[e.key] = false;
+});
+
+window.addEventListener('blur', function(){
+  for (var k in keys) keys[k] = false;
+});
+
+/* ══════════════════ loop ══════════════════ */
+var last = performance.now();
+
+function frame(now){
+  var dt = (now - last) / 1000;
+  last = now;
+  if (dt > 0.05) dt = 0.05;
+  if (dt < 0) dt = 0;
+  game.t += dt;
+
+  if (game.state === 'playing') update(dt);
+  else if (game.state === 'title'){
+    // gentle idle on the runway
+    P.speed = 0;
+  }
+
+  render(dt);
+  requestAnimationFrame(frame);
+}
+
+resize();
+cam.pos = [0, 20, -260];
+requestAnimationFrame(frame);
+
+})();
+</script>
+  </body>
+</html>
